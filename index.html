@@ -264,7 +264,7 @@ const BINOCULAR_FOV_MAX=VIEW_FOV;
 const BINOCULAR_ZOOM_STEP=2;
 const REACH_DISTANCE=7;
 const BINOCULAR_REACH_DISTANCE=REACH_DISTANCE*3;
-const camera=new THREE.PerspectiveCamera(VIEW_FOV,innerWidth/innerHeight,.1,200);
+const camera=new THREE.PerspectiveCamera(VIEW_FOV,innerWidth/innerHeight,.1,246);
 camera.rotation.order="YXZ";
 
 const renderer=new THREE.WebGLRenderer({
@@ -272,7 +272,7 @@ const renderer=new THREE.WebGLRenderer({
  powerPreference:"high-performance"
 });
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1));
 renderer.shadowMap.enabled=false;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.sortObjects=false;
@@ -1119,6 +1119,8 @@ const TNT_TAP_MAX_MS=200;
 const TNT_FUSE_HOLD_MS=520;
 let leftMouseMining=false;
 let tntFuseHold=null;
+const tntTreeBlastKeys=new Set();
+const BLOCK_NEIGHBOR_DELTAS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 
 const WINDOW_FRAMES=[
  "ruby","sapphire","emerald","diamond","gold","obsidian","amethyst","coal"
@@ -1306,8 +1308,10 @@ const WORLD_LIMIT=500000;
 const BOTTOM=-8;
 const MAX_HEIGHT=59;
 const CHUNK=16;
-const LOAD_RADIUS=6;
-const UNLOAD_RADIUS=6;
+const LOAD_RADIUS=7;
+const UNLOAD_RADIUS=7;
+const VIEW_FAR_GROUND=LOAD_RADIUS*CHUNK*2.2;
+const VIEW_FAR_FLIGHT=LOAD_RADIUS*CHUNK*5;
 
 const blocks=new Map();
 const chunks=new Map();
@@ -1348,7 +1352,96 @@ let cloudMatricesFrame=-1;
 let lastChunkUnloadAt=0;
 const CLOUD_COLLIDE_MIN_Y=33;
 
+function isTreeBlockType(type){
+ return type==="wood"||type==="leaves";
+}
+
+function tntPlacementTouchesTree(x,y,z){
+ for(const [dx,dy,dz] of BLOCK_NEIGHBOR_DELTAS){
+  const b=getBlock(x+dx,y+dy,z+dz);
+  if(isTreeBlockType(b?.type))return true;
+ }
+ return false;
+}
+
+function explodeTreeAt(ox,oy,oz){
+ const touchedChunks=new Set();
+ let removedCount=0;
+ const queue=[];
+ const visited=new Set();
+
+ for(const [dx,dy,dz] of BLOCK_NEIGHBOR_DELTAS){
+  const x=ox+dx;
+  const y=oy+dy;
+  const z=oz+dz;
+  const b=getBlock(x,y,z);
+  if(!isTreeBlockType(b?.type))continue;
+  queue.push(x,y,z);
+ }
+
+ while(queue.length){
+  const z=queue.pop();
+  const y=queue.pop();
+  const x=queue.pop();
+  const key=K(x,y,z);
+  if(visited.has(key))continue;
+
+  const b=blocks.get(key);
+  if(!b||!isTreeBlockType(b.type))continue;
+
+  visited.add(key);
+
+  for(const [dx,dy,dz] of BLOCK_NEIGHBOR_DELTAS){
+   queue.push(x+dx,y+dy,z+dz);
+  }
+ }
+
+ spatialCacheBatchBegin();
+
+ tntTreeBlastKeys.delete(K(ox,oy,oz));
+
+ if(removeBlockData(ox,oy,oz)){
+  removedCount++;
+  const [tcx,tcz]=chunkCoords(ox,oz);
+  touchedChunks.add(chunkKey(tcx,tcz));
+ }
+
+ for(const key of visited){
+  const [x,y,z]=key.split(",").map(Number);
+  const removed=removeBlockData(x,y,z);
+  if(!removed)continue;
+
+  removedCount++;
+  if(removed.type==="wood")plantedTreeTrunks.delete(`${x},${z}`);
+  const [cx,cz]=chunkCoords(x,z);
+  touchedChunks.add(chunkKey(cx,cz));
+ }
+
+ spatialCacheBatchEnd();
+ invalidateSunOcclusionCache();
+
+ for(const ck of touchedChunks){
+  if(chunks.has(ck))pendingNeighborRebuilds.add(ck);
+ }
+
+ for(const ck of touchedChunks){
+  const [cx,cz]=ck.split(",").map(Number);
+  scheduleNeighborRebuilds(cx,cz);
+ }
+
+ spawnExplosionEffect(ox,oy,oz);
+ playExplosionSound();
+
+ return removedCount;
+}
+
 function explodeAt(ox,oy,oz){
+ const blastKey=K(ox,oy,oz);
+ if(tntTreeBlastKeys.has(blastKey)){
+  return explodeTreeAt(ox,oy,oz);
+ }
+ tntTreeBlastKeys.delete(blastKey);
+
  const r=TNT_BLAST_RADIUS;
  const touchedChunks=new Set();
  let removedCount=0;
@@ -1394,8 +1487,7 @@ function explodeAt(ox,oy,oz){
  }
 
  for(const ck of touchedChunks){
-  const [cx,cz]=ck.split(",").map(Number);
-  if(chunks.has(ck))rebuildChunk(cx,cz);
+  if(chunks.has(ck))pendingNeighborRebuilds.add(ck);
  }
 
  for(const ck of touchedChunks){
@@ -1468,7 +1560,7 @@ function mineBlock(){
 
  if(types.includes(removed.type))inventory[removed.type]++;
 
- rebuildChunksRevealedByMine(x,y,z);
+ rebuildChunksRevealedByMine(x,y,z,removed);
  updateBlockPicker();
 
  applyCrosshairTransform(1.4);
@@ -1489,7 +1581,7 @@ function mineTntBlock(x,y,z){
 
  if(types.includes("tnt"))inventory.tnt++;
 
- rebuildChunksRevealedByMine(x,y,z);
+ rebuildChunksRevealedByMine(x,y,z,removed);
  updateBlockPicker();
 
  applyCrosshairTransform(1.4);
@@ -2506,6 +2598,7 @@ function removeBlockData(x,y,z){
   removeTorchVisualAtKey(key);
   modifiedTorchAttach.delete(key);
  }
+ if(b.type==="tnt")tntTreeBlastKeys.delete(key);
  modifiedWindowFrame.delete(key);
  if(b.type==="door"){
   blocks.delete(key);
@@ -2562,6 +2655,7 @@ function disposeChunk(cx,cz){
  if(!old)return;
 
  cancelChunkJobIf(cx,cz);
+ cancelMeshRebuildJobIf(ck);
 
  disposeChunkMeshes(old.meshes);
  for(const key of old.blockKeys){
@@ -2591,16 +2685,26 @@ function rebuildChunk(cx,cz){
  const old=chunks.get(ck);
  if(!old)return;
 
- ensureChunkBedrock(cx,cz);
  disposeChunkMeshes(old.meshes);
 
  const buckets=bucketBlocksForChunk(old);
- const typeKeys=chunkMaterialTypes.filter(
-  t=>(buckets.get(t)?.length||0)>0
- );
+ const typeKeys=buildChunkMeshTypeKeys(buckets);
 
  appendChunkMeshes(old,buckets,typeKeys,0,typeKeys.length,ck);
- rebuildChunkTorches(old);
+
+ let torchWork=false;
+ for(const key of old.blockKeys){
+  if(
+   torchByBlockKey.has(key)||
+   blocks.get(key)?.type==="torch"||
+   torchVisuals.has(key)
+  ){
+   torchWork=true;
+   break;
+  }
+ }
+ if(torchWork)rebuildChunkTorches(old);
+
  bumpChunkMeshes();
 }
 
@@ -3197,6 +3301,14 @@ const chunkMaterialTypes=types
  .filter(t=>t!=="window")
  .concat(WINDOW_FRAMES.map(f=>`window_${f}`),["bedrock"]);
 
+function buildChunkMeshTypeKeys(buckets){
+ const typeKeys=[];
+ for(const t of chunkMaterialTypes){
+  if(buckets.get(t)?.length)typeKeys.push(t);
+ }
+ return typeKeys;
+}
+
 function disposeChunkMeshes(meshList){
  for(const mesh of meshList){
   scene.remove(mesh);
@@ -3243,9 +3355,16 @@ function neighborNewlyExposedByMine(nx,ny,nz,mx,my,mz){
  return !blockFaceExposedBeforeMine(nx,ny,nz,mx,my,mz);
 }
 
-function rebuildChunksRevealedByMine(x,y,z){
+function rebuildChunksRevealedByMine(x,y,z,removed){
  const [mcx,mcz]=chunkCoords(x,z);
- rebuildChunk(mcx,mcz);
+ const mck=chunkKey(mcx,mcz);
+ const patchOpts={animate:false,deferBump:true};
+
+ if(removed.type!=="torch"&&removed.type!=="door"){
+  if(!patchRemoveBlockMesh(removed,patchOpts)){
+   pendingNeighborRebuilds.add(mck);
+  }
+ }
 
  for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
   const nx=x+dx;
@@ -3253,12 +3372,16 @@ function rebuildChunksRevealedByMine(x,y,z){
   const nz=z+dz;
   if(!neighborNewlyExposedByMine(nx,ny,nz,x,y,z))continue;
 
-  const [ncx,ncz]=chunkCoords(nx,nz);
-  if(ncx===mcx&&ncz===mcz)continue;
+  const nb=blocks.get(K(nx,ny,nz));
+  if(!nb||nb.type==="torch"||nb.type==="door")continue;
 
-  const ck=chunkKey(ncx,ncz);
-  if(chunks.has(ck))rebuildChunk(ncx,ncz);
+  if(!patchAddBlockMesh(nx,ny,nz,nb.type,patchOpts)){
+   const [ncx,ncz]=chunkCoords(nx,nz);
+   pendingNeighborRebuilds.add(chunkKey(ncx,ncz));
+  }
  }
+
+ bumpChunkMeshes();
 }
 
 function scheduleNeighborRebuilds(cx,cz){
@@ -3270,24 +3393,118 @@ function scheduleNeighborRebuilds(cx,cz){
  }
 }
 
-function drainOneNeighborRebuild(){
- if(!pendingNeighborRebuilds.size)return;
+function finishMeshRebuildJob(job){
+ const chunk=chunks.get(job.ck);
+ if(chunk){
+  let torchWork=false;
+  for(const key of chunk.blockKeys){
+   if(
+    torchByBlockKey.has(key)||
+    blocks.get(key)?.type==="torch"||
+    torchVisuals.has(key)
+   ){
+    torchWork=true;
+    break;
+   }
+  }
+  if(torchWork)rebuildChunkTorches(chunk);
+ }
 
- const ck=pendingNeighborRebuilds.values().next().value;
+ bumpChunkMeshes();
+ activeMeshRebuildJob=null;
+}
+
+function advanceMeshRebuildJob(meshTypesPerFrame,budgetMs){
+ const job=activeMeshRebuildJob;
+ if(!job)return;
+
+ const chunk=chunks.get(job.ck);
+ if(!chunk){
+  activeMeshRebuildJob=null;
+  return;
+ }
+
+ const deadline=performance.now()+budgetMs;
+
+ if(job.phase==="prep"){
+  disposeChunkMeshes(chunk.meshes);
+  job.buckets=bucketBlocksForChunk(chunk);
+  job.typeKeys=buildChunkMeshTypeKeys(job.buckets);
+  job.typeIdx=0;
+  job.phase="mesh";
+
+  if(!job.typeKeys.length){
+   finishMeshRebuildJob(job);
+   return;
+  }
+ }
+
+ while(job.phase==="mesh"&&performance.now()<deadline){
+  appendChunkMeshes(
+   chunk,
+   job.buckets,
+   job.typeKeys,
+   job.typeIdx,
+   meshTypesPerFrame,
+   job.ck
+  );
+
+  job.typeIdx+=meshTypesPerFrame;
+
+  if(job.typeIdx>=job.typeKeys.length){
+   finishMeshRebuildJob(job);
+   return;
+  }
+
+  return;
+ }
+}
+
+function beginMeshRebuildJob(ck){
+ const [cx,cz]=ck.split(",").map(Number);
+ const chunk=chunks.get(ck);
+ if(!chunk?.blockKeys.size)return;
+
+ activeMeshRebuildJob={
+  ck,
+  cx,
+  cz,
+  phase:"prep",
+  buckets:null,
+  typeKeys:null,
+  typeIdx:0
+ };
+}
+
+function cancelMeshRebuildJobIf(ck){
+ if(activeMeshRebuildJob?.ck===ck)activeMeshRebuildJob=null;
+}
+
+function drainOneNeighborRebuild(){
+ if(activeMeshRebuildJob||!pendingNeighborRebuilds.size)return;
+
+ const [pcx,pcz]=chunkCoords(player.x,player.z);
+ let ck=null;
+ let bestDist=Infinity;
+
+ for(const candidate of pendingNeighborRebuilds){
+  const [cx,cz]=candidate.split(",").map(Number);
+  const d=(cx-pcx)*(cx-pcx)+(cz-pcz)*(cz-pcz);
+  if(d<bestDist){
+   bestDist=d;
+   ck=candidate;
+  }
+ }
+
  pendingNeighborRebuilds.delete(ck);
 
  if(activeChunkJob?.ck===ck)return;
 
- const chunk=chunks.get(ck);
- if(!chunk?.blockKeys.size)return;
-
- const [cx,cz]=ck.split(",").map(Number);
- rebuildChunk(cx,cz);
+ beginMeshRebuildJob(ck);
 }
 
 function bucketBlocksForChunk(chunk){
  const buckets=new Map(chunkMaterialTypes.map(t=>[t,[]]));
- const solidKeys=chunk.blockKeys;
  const occludeCache=new Map();
 
  function occludesFace(x,y,z){
@@ -3295,27 +3512,20 @@ function bucketBlocksForChunk(chunk){
   let v=occludeCache.get(key);
   if(v!==undefined)return v;
 
-  if(solidKeys.has(key)){
-   const b=blocks.get(key);
-   v=!!(b&&b.type!=="torch"&&b.type!=="door");
-  }else{
-   const b=blocks.get(key);
-   v=!!(b&&b.type!=="torch"&&b.type!=="door");
-  }
-
+  const b=blocks.get(key);
+  v=!!(b&&b.type!=="torch"&&b.type!=="door");
   occludeCache.set(key,v);
   return v;
  }
 
  function faceExposed(x,y,z){
-  return !(
-   occludesFace(x+1,y,z)&&
-   occludesFace(x-1,y,z)&&
-   occludesFace(x,y+1,z)&&
-   occludesFace(x,y-1,z)&&
-   occludesFace(x,y,z+1)&&
-   occludesFace(x,y,z-1)
-  );
+  if(!occludesFace(x+1,y,z))return true;
+  if(!occludesFace(x-1,y,z))return true;
+  if(!occludesFace(x,y+1,z))return true;
+  if(!occludesFace(x,y-1,z))return true;
+  if(!occludesFace(x,y,z+1))return true;
+  if(!occludesFace(x,y,z-1))return true;
+  return false;
  }
 
  for(const key of chunk.blockKeys){
@@ -3387,7 +3597,7 @@ function findChunkMeshByType(chunk,type){
  return null;
 }
 
-function swapChunkMesh(chunk,oldMesh,newMesh){
+function swapChunkMesh(chunk,oldMesh,newMesh,opts){
  if(oldMesh){
   scene.remove(oldMesh);
   oldMesh.dispose();
@@ -3398,10 +3608,11 @@ function swapChunkMesh(chunk,oldMesh,newMesh){
  }
 
  scene.add(newMesh);
- bumpChunkMeshes();
+ if(!opts?.deferBump)bumpChunkMeshes();
 }
 
-function patchAddBlockMesh(x,y,z,type){
+function patchAddBlockMesh(x,y,z,type,opts){
+ const animate=opts?.animate!==false;
  const b=blocks.get(K(x,y,z));
  if(!b)return false;
 
@@ -3439,10 +3650,10 @@ function patchAddBlockMesh(x,y,z,type){
    writeBlockInstance(newMesh,i,oldList[i]);
   }
 
-  writeBlockInstance(newMesh,oldList.length,b,.08);
+  writeBlockInstance(newMesh,oldList.length,b,animate?.08:1);
   newMesh.instanceMatrix.needsUpdate=true;
   newMesh.computeBoundingSphere();
-  swapChunkMesh(chunk,mesh,newMesh);
+  swapChunkMesh(chunk,mesh,newMesh,opts);
  }else{
   const newMesh=new THREE.InstancedMesh(
    cube,
@@ -3455,16 +3666,16 @@ function patchAddBlockMesh(x,y,z,type){
   newMesh.userData.blockType=meshType;
   newMesh.userData.chunkKey=ck;
 
-  writeBlockInstance(newMesh,0,b,.08);
+  writeBlockInstance(newMesh,0,b,animate?.08:1);
   newMesh.instanceMatrix.needsUpdate=true;
   newMesh.computeBoundingSphere();
-  swapChunkMesh(chunk,null,newMesh);
+  swapChunkMesh(chunk,null,newMesh,opts);
  }
 
  return true;
 }
 
-function patchRemoveBlockMesh(removed){
+function patchRemoveBlockMesh(removed,opts){
  const [cx,cz]=chunkCoords(removed.x,removed.z);
  const chunk=chunks.get(chunkKey(cx,cz));
  if(!chunk)return false;
@@ -3485,7 +3696,7 @@ function patchRemoveBlockMesh(removed){
   scene.remove(mesh);
   mesh.dispose();
   chunk.meshes=chunk.meshes.filter(m=>m!==mesh);
-  bumpChunkMeshes();
+  if(!opts?.deferBump)bumpChunkMeshes();
   return true;
  }
 
@@ -3507,7 +3718,7 @@ function patchRemoveBlockMesh(removed){
 
  newMesh.instanceMatrix.needsUpdate=true;
  newMesh.computeBoundingSphere();
- swapChunkMesh(chunk,mesh,newMesh);
+ swapChunkMesh(chunk,mesh,newMesh,opts);
 
  return true;
 }
@@ -3543,10 +3754,13 @@ function generateChunkSync(cx,cz){
 }
 
 let activeChunkJob=null;
-const CHUNK_BUILD_BUDGET_MS=5;
-const CHUNK_BUILD_BUDGET_HEAVY_MS=2.25;
-const CHUNK_MESH_TYPES_PER_FRAME=3;
-const TERRAIN_COLUMNS_PER_SLICE=4;
+let activeMeshRebuildJob=null;
+const CHUNK_BUILD_BUDGET_MS=4;
+const MESH_REBUILD_BUDGET_MS=3.2;
+const MESH_REBUILD_BUDGET_BUSY_MS=2;
+const CHUNK_BUILD_BUDGET_HEAVY_MS=2;
+const CHUNK_MESH_TYPES_PER_FRAME=2;
+const TERRAIN_COLUMNS_PER_SLICE=3;
 
 function cancelChunkJobIf(cx,cz){
  if(!activeChunkJob)return;
@@ -3581,9 +3795,7 @@ function beginChunkJob(cx,cz){
   activeChunkJob.phase="rebuild";
   activeChunkJob.rebuildTypeIdx=0;
   activeChunkJob.rebuildBuckets=bucketBlocksForChunk(chunks.get(ck));
-  activeChunkJob.rebuildTypeKeys=chunkMaterialTypes.filter(
-   t=>(activeChunkJob.rebuildBuckets.get(t)?.length||0)>0
-  );
+  activeChunkJob.rebuildTypeKeys=buildChunkMeshTypeKeys(activeChunkJob.rebuildBuckets);
   if(!activeChunkJob.rebuildTypeKeys.length){
    finishChunkJob();
   }
@@ -3676,23 +3888,28 @@ function advanceChunkBuild(budgetMs,meshTypesPerFrame=CHUNK_MESH_TYPES_PER_FRAME
    if(job.phase==="trees"){
    plantChunkTrees(job.cx,job.cz);
    job.phase="sideCaves";
+   return;
   }else if(job.phase==="sideCaves"){
    plantChunkSideCaves(job.cx,job.cz);
    job.phase="edits";
+   return;
   }else if(job.phase==="edits"){
    applyChunkEdits(job.cx,job.cz);
    job.phase="rebuild";
    job.rebuildTypeIdx=0;
-   job.rebuildBuckets=bucketBlocksForChunk(chunk);
-   job.rebuildTypeKeys=chunkMaterialTypes.filter(
-    t=>(job.rebuildBuckets.get(t)?.length||0)>0
-   );
-
-   if(!job.rebuildTypeKeys.length){
-    finishChunkJob();
-    return;
-   }
+   job.rebuildBuckets=null;
+   job.rebuildTypeKeys=null;
+   return;
   }else if(job.phase==="rebuild"){
+   if(!job.rebuildBuckets){
+    job.rebuildBuckets=bucketBlocksForChunk(chunk);
+    job.rebuildTypeKeys=buildChunkMeshTypeKeys(job.rebuildBuckets);
+
+    if(!job.rebuildTypeKeys.length){
+     finishChunkJob();
+     return;
+    }
+   }
    appendChunkMeshes(
     chunk,
     job.rebuildBuckets,
@@ -3767,12 +3984,14 @@ let lastSimStepCount=0;
 
 function updateStreaming(force=false,simSteps=lastSimStepCount){
  const [pcx,pcz]=chunkCoords(player.x,player.z);
+ const busy=simSteps>=4;
 
  if(
   !force&&
   pcx===lastChunkX&&
   pcz===lastChunkZ&&
   !activeChunkJob&&
+  !activeMeshRebuildJob&&
   !pendingChunks.length&&
   !pendingNeighborRebuilds.size
  ){
@@ -3807,35 +4026,20 @@ function updateStreaming(force=false,simSteps=lastSimStepCount){
  }
 
  if(activeChunkJob||pendingChunks.length){
-  const busy=simSteps>=4;
   const backlog=pendingChunks.length+(activeChunkJob?1:0);
-  let buildMs=busy?CHUNK_BUILD_BUDGET_HEAVY_MS:CHUNK_BUILD_BUDGET_MS;
+  const buildMs=busy?CHUNK_BUILD_BUDGET_HEAVY_MS:CHUNK_BUILD_BUDGET_MS;
 
-  if(!busy){
-   if(backlog>18)buildMs=6.5;
-   else if(backlog>8)buildMs=5.75;
-  }
-
-  const meshBatch=busy?CHUNK_MESH_TYPES_PER_FRAME:4;
-
-  advanceChunkBuild(buildMs,meshBatch);
-
-  if(
-   !busy&&
-   backlog>4&&
-   (activeChunkJob||pendingChunks.length)
-  ){
-   advanceChunkBuild(2.35,meshBatch);
-  }
+  advanceChunkBuild(buildMs,CHUNK_MESH_TYPES_PER_FRAME);
  }
 
- if(pendingNeighborRebuilds.size){
-  const q=pendingNeighborRebuilds.size;
-  let rebuilds=0;
-  if(q>96)rebuilds=3;
-  else if(q>36)rebuilds=2;
-  else if(pendingChunks.length<=6||q>12)rebuilds=1;
-  for(let ri=0;ri<rebuilds;ri++)drainOneNeighborRebuild();
+ const meshRebuildMs=busy?MESH_REBUILD_BUDGET_BUSY_MS:MESH_REBUILD_BUDGET_MS;
+ const meshRebuildBatch=busy?2:CHUNK_MESH_TYPES_PER_FRAME;
+
+ if(activeMeshRebuildJob){
+  advanceMeshRebuildJob(meshRebuildBatch,meshRebuildMs);
+ }else if(pendingNeighborRebuilds.size){
+  drainOneNeighborRebuild();
+  if(activeMeshRebuildJob)advanceMeshRebuildJob(meshRebuildBatch,meshRebuildMs);
  }
 
  if(force||clock.elapsedTime-lastWorldInfoAt>=.4){
@@ -3846,6 +4050,7 @@ function updateStreaming(force=false,simSteps=lastSimStepCount){
 
 function generateWorld(){
  activeChunkJob=null;
+ activeMeshRebuildJob=null;
 
  for(const ck of [...chunks.keys()]){
   const [cx,cz]=ck.split(",").map(Number);
@@ -3862,6 +4067,7 @@ function generateWorld(){
  pendingChunks=[];
  queuedChunks.clear();
  pendingNeighborRebuilds.clear();
+ tntTreeBlastKeys.clear();
  modifiedBlocks=new Map();
  modifiedByChunk=new Map();
  exploredChunkArchives.clear();
@@ -3920,6 +4126,7 @@ function generateWorld(){
  lastChunkZ=Infinity;
 
  activeChunkJob=null;
+ activeMeshRebuildJob=null;
  generateChunkSync(0,0);
  updateStreaming(true);
  syncCloudAnchor();
@@ -3983,7 +4190,11 @@ function closeAllBlockPickers(){
  blockMenuOpen=false;
  $("blockPicker").style.display="none";
  $("specialBlockPicker").style.display="none";
- if(running&&!paused)renderer.domElement.requestPointerLock?.();
+ if(running){
+  paused=false;
+  $("pause").style.display="none";
+  if(!minimapFullscreen)renderer.domElement.requestPointerLock?.();
+ }
 }
 
 function openBlockPicker(){
@@ -4058,7 +4269,7 @@ let minimapTerrainReady=false;
 let minimapWorldRev=0;
 let minimapBuild=null;
 const MINIMAP_BUILD_BUDGET_MS=8;
-const MINIMAP_BLOCK_REDRAW_MS=280;
+const MINIMAP_BLOCK_REDRAW_MS=520;
 const MINIMAP_BUILD_RECENTER_MS=1000/60;
 const MINIMAP_PIXELS=MINIMAP_SIZE*MINIMAP_SIZE;
 const MINIMAP_STONE_TYPE_IDX=types.indexOf("stone");
@@ -5272,7 +5483,7 @@ document.addEventListener("pointerlockchange",()=>{
  if(document.pointerLockElement===renderer.domElement){
   paused=false;
   $("pause").style.display="none";
- }else if(running&&!paused&&!minimapFullscreen){
+ }else if(running&&!paused&&!minimapFullscreen&&!blockMenuOpen){
   paused=true;
   $("pause").style.display="flex";
  }
@@ -5563,8 +5774,20 @@ const moveRight=new THREE.Vector3();
 const moveDelta=new THREE.Vector3();
 
 function climbProbeYaw(){
+ if(thirdPerson)return thirdPersonCamYaw;
  if(moveDelta.lengthSq()>0)return Math.atan2(-moveDelta.x,-moveDelta.z);
- return thirdPerson?thirdPersonCamYaw:yaw;
+ return yaw;
+}
+
+function climbMoveIntoWall(moveDelta,wall){
+ if(moveDelta.lengthSq()===0)return true;
+ if(moveDelta.x*wall.dx+moveDelta.z*wall.dz>0)return true;
+ if(thirdPerson&&wantsClimbInput()){
+  const fx=-Math.sin(thirdPersonCamYaw);
+  const fz=-Math.cos(thirdPersonCamYaw);
+  return fx*wall.dx+fz*wall.dz>0;
+ }
+ return false;
 }
 
 function climbableSurfaceAt(x,y,z){
@@ -5669,6 +5892,47 @@ function findClimbWall(px,py,pz,faceYaw){
  return null;
 }
 
+function findClimbWallContact(px,py,pz,faceYaw){
+ const minX=Math.floor(px-player.radius+.5);
+ const maxX=Math.floor(px+player.radius+.5);
+ const minZ=Math.floor(pz-player.radius+.5);
+ const maxZ=Math.floor(pz+player.radius+.5);
+ const prefDx=-Math.sin(faceYaw);
+ const prefDz=-Math.cos(faceYaw);
+
+ let best=null;
+ let bestScore=-Infinity;
+
+ for(let bx=minX-1;bx<=maxX+1;bx++){
+  for(let bz=minZ-1;bz<=maxZ+1;bz++){
+   if(!playerTouchesBlockSide(px,py,pz,bx,bz))continue;
+   if(climbTargetIsOnlyFootingTop(px,py,pz,bx,bz))continue;
+
+   const cx=bx+.5-px;
+   const cz=bz+.5-pz;
+
+   let dx=0;
+   let dz=0;
+
+   if(Math.abs(cx)>Math.abs(cz)){
+    dx=Math.sign(cx)||0;
+   }else if(Math.abs(cz)>1e-4){
+    dz=Math.sign(cz)||0;
+   }else{
+    continue;
+   }
+
+   const score=dx*prefDx+dz*prefDz;
+   if(score>bestScore){
+    bestScore=score;
+    best={bx,bz,dx,dz};
+   }
+  }
+ }
+
+ return best;
+}
+
 function wantsClimbInput(){
  return keys.KeyW||keys.ArrowUp||keys.Space;
 }
@@ -5727,16 +5991,22 @@ function movePlayer(dt){
   stamina>0&&
   wantsClimbInput()
  ){
-  const wall=findClimbWall(
-   player.x,
-   player.y,
-   player.z,
-   climbProbeYaw()
-  );
+  const probeYaw=climbProbeYaw();
+  let wall=findClimbWall(player.x,player.y,player.z,probeYaw);
+
+  if(keys.Space){
+   const contactWall=findClimbWallContact(
+    player.x,
+    player.y,
+    player.z,
+    probeYaw
+   );
+
+   if(contactWall)wall=contactWall;
+  }
 
   if(wall){
-   const moveInto=moveDelta.lengthSq()===0||
-    (moveDelta.x*wall.dx+moveDelta.z*wall.dz)>0;
+   const moveInto=climbMoveIntoWall(moveDelta,wall);
    const sideContact=playerTouchesBlockSide(
     player.x,
     player.y,
@@ -5744,8 +6014,9 @@ function movePlayer(dt){
     wall.bx,
     wall.bz
    );
+   const spaceGrab=keys.Space&&sideContact;
 
-   if((moveInto||keys.Space)&&sideContact){
+   if((moveInto||spaceGrab)&&sideContact){
     isClimbing=true;
     climbFacingYaw=Math.atan2(-wall.dx,-wall.dz);
     climbTowardWallX=wall.dx;
@@ -6740,6 +7011,10 @@ function addBlock(x,y,z,type,attach){
  recordModification(x,y,z,type);
  invalidateSunOcclusionCache();
  placeAnimationKeys.add(K(x,y,z));
+
+ if(type==="tnt"&&tntPlacementTouchesTree(x,y,z)){
+  tntTreeBlastKeys.add(K(x,y,z));
+ }
 
  if(!patchAddBlockMesh(x,y,z,type)){
   rebuildAt(x,z);
@@ -7993,6 +8268,7 @@ async function loadWorld(){
   lastChunkZ=Infinity;
 
   activeChunkJob=null;
+  activeMeshRebuildJob=null;
   const [cx,cz]=chunkCoords(player.x,player.z);
   generateChunkSync(cx,cz);
   updateStreaming(true);
@@ -8931,7 +9207,7 @@ function playThunder(){
  }catch(e){}
 }
 
-const weatherCount=420;
+const weatherCount=300;
 const weatherRadius=28;
 
 // Rain particles.
@@ -9106,7 +9382,7 @@ function positionSunInSky(){
 function updateEnvironmentVisuals(dt){
  if(scene.fog)scene.fog=null;
 
- const targetFar=flight?480:200;
+ const targetFar=flight?VIEW_FAR_FLIGHT:VIEW_FAR_GROUND;
  if(Math.abs(camera.far-targetFar)>.5){
   camera.far=targetFar;
   camera.updateProjectionMatrix();
