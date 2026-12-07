@@ -1117,8 +1117,11 @@ const tntMat=[tntSideMat,tntSideMat,tntSideMat,tntSideMat,tntSideMat,tntSideMat]
 const TNT_BLAST_RADIUS=4;
 const TNT_TAP_MAX_MS=200;
 const TNT_FUSE_HOLD_MS=520;
+const TNT_CHAIN_STEP_SEC=.44/9;
 let leftMouseMining=false;
 let tntFuseHold=null;
+const tntChainQueue=[];
+let tntChainDelay=0;
 const tntTreeBlastKeys=new Set();
 const BLOCK_NEIGHBOR_DELTAS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 
@@ -1435,8 +1438,28 @@ function explodeTreeAt(ox,oy,oz){
  return removedCount;
 }
 
-function explodeAt(ox,oy,oz){
+function clearTntChainQueue(){
+ tntChainQueue.length=0;
+ tntChainDelay=0;
+}
+
+function updateTntChain(dt){
+ if(!tntChainQueue.length)return;
+
+ tntChainDelay-=dt;
+ if(tntChainDelay>0)return;
+
+ const next=tntChainQueue.shift();
+ tntChainDelay=TNT_CHAIN_STEP_SEC;
+ explodeAt(next.x,next.y,next.z,next.chain);
+}
+
+function explodeAt(ox,oy,oz,chain){
+ const chainCtx=chain||{exploded:new Set(),queued:new Set()};
  const blastKey=K(ox,oy,oz);
+ if(chainCtx.exploded.has(blastKey))return 0;
+ chainCtx.exploded.add(blastKey);
+
  if(tntTreeBlastKeys.has(blastKey)){
   return explodeTreeAt(ox,oy,oz);
  }
@@ -1445,6 +1468,27 @@ function explodeAt(ox,oy,oz){
  const r=TNT_BLAST_RADIUS;
  const touchedChunks=new Set();
  let removedCount=0;
+ const chainTnt=[];
+
+ for(let dx=-r;dx<=r;dx++){
+  for(let dy=-r;dy<=r;dy++){
+   for(let dz=-r;dz<=r;dz++){
+    if(dx*dx+dy*dy+dz*dz>r*r)continue;
+
+    const x=ox+dx;
+    const y=oy+dy;
+    const z=oz+dz;
+    if(x===ox&&y===oy&&z===oz)continue;
+    if(getBlock(x,y,z)?.type==="tnt")chainTnt.push({x,y,z});
+   }
+  }
+ }
+
+ const chainPreserve=new Set(chainCtx.queued);
+
+ for(const t of chainTnt){
+  chainPreserve.add(K(t.x,t.y,t.z));
+ }
 
  spatialCacheBatchBegin();
 
@@ -1466,6 +1510,15 @@ function explodeAt(ox,oy,oz){
 
     const stored=blocks.get(key);
     if(!stored||stored.type==="bedrock")continue;
+
+    const detonatingCell=x===ox&&y===oy&&z===oz;
+    if(
+     stored.type==="tnt"&&
+     !detonatingCell&&
+     chainPreserve.has(key)
+    ){
+     continue;
+    }
 
     if(removeBlockData(x,y,z)){
      removedCount++;
@@ -1513,6 +1566,15 @@ function explodeAt(ox,oy,oz){
   onGround=false;
  }
 
+ for(const t of chainTnt){
+  const tk=K(t.x,t.y,t.z);
+  if(chainCtx.exploded.has(tk)||chainCtx.queued.has(tk))continue;
+  chainCtx.queued.add(tk);
+  tntChainQueue.push({x:t.x,y:t.y,z:t.z,chain:chainCtx});
+ }
+
+ if(tntChainQueue.length&&!tntChainDelay)tntChainDelay=TNT_CHAIN_STEP_SEC;
+
  return removedCount;
 }
 
@@ -1526,7 +1588,9 @@ function mineBlock(){
  const mountKey=K(x,y,z);
  const stored=getBlock(x,y,z);
 
- if(stored?.type==="tnt")return;
+ if(!stored)return;
+
+ if(stored.type==="tnt")return;
 
  if(torchByBlockKey.has(mountKey)){
   spawnBreakEffect(x,y,z,"torch");
@@ -3363,6 +3427,7 @@ function rebuildChunksRevealedByMine(x,y,z,removed){
  if(removed.type!=="torch"&&removed.type!=="door"){
   if(!patchRemoveBlockMesh(removed,patchOpts)){
    pendingNeighborRebuilds.add(mck);
+   if(!activeMeshRebuildJob)beginMeshRebuildJob(mck);
   }
  }
 
@@ -3687,7 +3752,7 @@ function patchRemoveBlockMesh(removed,opts){
  const removedKey=K(removed.x,removed.y,removed.z);
  const oldList=mesh.userData.blockList;
  const removeIndex=oldList.findIndex(
-  b=>K(b.x,b.y,b.z)===removedKey
+  b=>K(Math.round(b.x),Math.round(b.y),Math.round(b.z))===removedKey
  );
 
  if(removeIndex<0)return false;
@@ -4068,6 +4133,7 @@ function generateWorld(){
  queuedChunks.clear();
  pendingNeighborRebuilds.clear();
  tntTreeBlastKeys.clear();
+ clearTntChainQueue();
  modifiedBlocks=new Map();
  modifiedByChunk=new Map();
  exploredChunkArchives.clear();
@@ -5658,14 +5724,9 @@ function getTarget(){
  z=Math.round(z);
 
  const stored=getBlock(x,y,z);
- if(stored)return {hit,b:stored};
+ if(!stored)return null;
 
- if(list?.length){
-  const listed=list[hit.instanceId??0]??list[0];
-  if(listed)return {hit,b:{...listed,x,y,z}};
- }
-
- return null;
+ return {hit,b:stored};
 }
 
 function collidesAt(px,py,pz){
@@ -6302,34 +6363,41 @@ function spawnExplosionEffect(x,y,z){
   opacity:.55
  });
 
- for(let i=0;i<28;i++){
-  const chip=new THREE.Mesh(effectCubeGeometry,tntSideMat);
-  const size=.2+Math.random()*.35;
-  chip.scale.set(size,size,size);
-  chip.position.set(
-   x+(Math.random()-.5)*.4,
-   y+(Math.random()-.5)*.4,
-   z+(Math.random()-.5)*.4
+ const sparkColors=[0xfff4b8,0xffe566,0xffcc44,0xff8822,0xff5522];
+ for(let i=0;i<38;i++){
+  const mat=new THREE.MeshBasicMaterial({
+   color:sparkColors[(Math.random()*sparkColors.length)|0],
+   transparent:true,
+   opacity:.94,
+   depthWrite:false
+  });
+  const size=.045+Math.random()*.1;
+  const spark=new THREE.Mesh(effectCubeGeometry,mat);
+  spark.scale.set(size,size,size);
+  spark.position.set(
+   x+(Math.random()-.5)*.35,
+   y+(Math.random()-.5)*.35,
+   z+(Math.random()-.5)*.35
   );
-  chip.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
-  scene.add(chip);
+  scene.add(spark);
   const dir=new THREE.Vector3(
    Math.random()-.5,
-   Math.random()-.3,
+   Math.random()-.2,
    Math.random()-.5
   ).normalize();
-  const speed=4+Math.random()*7;
+  const speed=5+Math.random()*8;
   blockEffects.push({
    kind:"chip",
-   mesh:chip,
+   mesh:spark,
+   material:mat,
    age:0,
-   duration:.55+Math.random()*.35,
+   duration:.32+Math.random()*.26,
    vx:dir.x*speed,
-   vy:dir.y*speed+2,
+   vy:dir.y*speed+2.4,
    vz:dir.z*speed,
-   spinX:(Math.random()-.5)*12,
-   spinY:(Math.random()-.5)*12,
-   spinZ:(Math.random()-.5)*12
+   spinX:(Math.random()-.5)*14,
+   spinY:(Math.random()-.5)*14,
+   spinZ:(Math.random()-.5)*14
   });
  }
 
@@ -9735,6 +9803,7 @@ function animate(){
 
   applyCamera(blendX,blendY,blendZ,displayDt,simDy);
   updateTntFuseHold(rawDt);
+  updateTntChain(rawDt);
 
   updateEnvironmentVisuals(displayDt);
 
