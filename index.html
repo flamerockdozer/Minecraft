@@ -33,6 +33,12 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #menu .bw-3{background:#2f5868;color:#c8eeff}
 #menu .bw-d2{background:#3a4454}
 .sub{color:#d3eaff;margin:8px 0 22px}
+#gameModePick{margin:0 0 14px;text-align:left}
+#gameModePick .gameModeTitle{font-size:10px;letter-spacing:1px;color:#a8d9ff;margin-bottom:8px;text-align:center}
+.gameModeChoices{display:flex;flex-direction:column;gap:7px}
+.gameModeChoices button{width:100%;padding:10px 12px;font-size:12px;text-align:left;line-height:1.35;background:#1c2a3d;border:2px solid #6d8497;box-shadow:0 3px #0a1520;color:#e8f4ff;font-weight:bold}
+.gameModeChoices button.selected{border-color:#9cff8b;background:#35536b}
+.gameModeChoices button .modeHint{display:block;font-size:10px;font-weight:normal;color:#b8cfe8;margin-top:3px}
 .instructions{font-size:12px;line-height:1.9;color:#d7eaff;margin-top:17px}
 .brand{font-size:11px;letter-spacing:3px;color:#a8c8e5;margin-top:18px}
 #hud{display:none;position:fixed;inset:0;pointer-events:none}
@@ -91,7 +97,14 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #specialBlockOptions{grid-template-columns:repeat(3,minmax(0,1fr));max-width:360px;margin-left:auto;margin-right:auto}
 .blockOption{min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;background:#1c2a3d;border:2px solid #6d8497;border-radius:7px;color:white;font-size:11px;overflow-wrap:anywhere}
 .blockOption.selected{border:3px solid #9cff8b;background:#35536b}
-.blockSwatch{width:30px;height:30px;border:2px solid #ffffff80}
+.blockSwatchWrap{position:relative;width:30px;height:30px;flex-shrink:0}
+.blockSwatch{display:block;width:30px;height:30px;border:2px solid #ffffff80;box-sizing:border-box}
+.blockCountBadge{position:absolute;right:-5px;bottom:-5px;min-width:15px;padding:1px 4px;background:#000;border:1px solid #ffffff66;border-radius:3px;font-size:9px;font-weight:bold;line-height:1.25;color:#fff;text-align:center;pointer-events:none}
+#blockStockHud{display:none;position:absolute;right:12px;bottom:96px;align-items:center;gap:8px;padding:6px 8px;background:#10263dcc;border:1px solid #ffffff44;border-radius:8px;font-size:11px;color:#e8f4ff}
+#blockStockSwatch{width:28px;height:28px;border:2px solid #ffffff80;flex-shrink:0}
+#blockStockCount{display:inline-block;min-width:26px;margin-top:4px;padding:3px 7px;background:#000;border:1px solid #ffffff55;border-radius:4px;font-size:13px;font-weight:bold;color:#fff;text-align:center}
+#blockStockName{display:block;font-size:10px;color:#a8d9ff;text-transform:capitalize}
+#hud.minimapFullscreenMode>#blockStockHud{visibility:hidden}
 #blockPicker .closePicker,#specialBlockPicker .closePicker{background:#73869a;box-shadow:0 4px #435362}
 #windowFrameOptions{display:none;margin:0 0 16px;padding:12px 10px 14px;border:2px solid #6d8497;border-radius:10px;background:#1c2a3d}
 #windowFrameOptions .frameTitle{margin:0 0 10px;color:#9cff8b;font-size:13px}
@@ -137,6 +150,19 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
    <span class="bw-char bw-d2">D</span>
   </h1>
   <div class="sub">INFINITE-STYLE MOUNTAIN WORLD</div>
+  <div id="gameModePick">
+   <div class="gameModeTitle">GAME MODE</div>
+   <div class="gameModeChoices">
+    <button type="button" class="modeOption selected" data-mode="creative">
+     Creative
+     <span class="modeHint">Unlimited blocks — build freely</span>
+    </button>
+    <button type="button" class="modeOption" data-mode="survival">
+     Survival
+     <span class="modeHint">Start with zero — mine blocks before you can place them</span>
+    </button>
+   </div>
+  </div>
   <button id="play">▶ CREATE WORLD</button>
   <button id="load">📂 LOAD WORLD</button>
   <button id="deleteSave" disabled>🗑 DELETE SAVE</button>
@@ -185,6 +211,13 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
   </div>
  </div>
  <div id="staminaWrap"><canvas id="staminaWheel" width="76" height="76"></canvas></div>
+ <div id="blockStockHud" aria-live="polite">
+  <span id="blockStockSwatch"></span>
+  <div>
+   <span id="blockStockName">grass</span>
+   <span id="blockStockCount">0</span>
+  </div>
+ </div>
  <div id="crosshair"></div>
  <div id="help">
   <b>CONTROLS</b><br>
@@ -1335,6 +1368,10 @@ let inventory={
  emerald:Infinity,clay:Infinity,window:Infinity,torch:Infinity,tnt:Infinity
 };
 
+let survivalMode=false;
+let lastMinedBlockType=null;
+let menuGameMode="creative";
+
 let selected=0;
 let running=false;
 let paused=false;
@@ -1374,6 +1411,7 @@ function tntPlacementTouchesTree(x,y,z){
 }
 
 function explodeTreeAt(ox,oy,oz){
+ const explosionDrops=new Map();
  const touchedChunks=new Set();
  let removedCount=0;
  const queue=[];
@@ -1409,8 +1447,11 @@ function explodeTreeAt(ox,oy,oz){
 
  tntTreeBlastKeys.delete(K(ox,oy,oz));
 
+ const centerStored=getBlock(ox,oy,oz);
+
  if(removeBlockData(ox,oy,oz)){
   removedCount++;
+  if(centerStored?.type)recordExplosionDrop(explosionDrops,centerStored.type);
   const [tcx,tcz]=chunkCoords(ox,oz);
   touchedChunks.add(chunkKey(tcx,tcz));
  }
@@ -1421,6 +1462,7 @@ function explodeTreeAt(ox,oy,oz){
   if(!removed)continue;
 
   removedCount++;
+  recordExplosionDrop(explosionDrops,removed.type);
   if(removed.type==="wood")plantedTreeTrunks.delete(`${x},${z}`);
   const [cx,cz]=chunkCoords(x,z);
   touchedChunks.add(chunkKey(cx,cz));
@@ -1440,6 +1482,9 @@ function explodeTreeAt(ox,oy,oz){
 
  spawnExplosionEffect(ox,oy,oz);
  playExplosionSound();
+
+ giveExplosionDrops(explosionDrops);
+ if(removedCount>0)updateBlockPicker();
 
  return removedCount;
 }
@@ -1484,6 +1529,7 @@ function updateTntChain(dt){
 }
 
 function explodeAt(ox,oy,oz,chain){
+ const explosionDrops=new Map();
  const chainCtx=chain||{exploded:new Set(),queued:new Set()};
  const blastKey=K(ox,oy,oz);
  if(chainCtx.exploded.has(blastKey))return 0;
@@ -1549,8 +1595,11 @@ function explodeAt(ox,oy,oz,chain){
      continue;
     }
 
+    const dropType=stored.type;
+
     if(removeBlockData(x,y,z)){
      removedCount++;
+     recordExplosionDrop(explosionDrops,dropType);
      const [cx,cz]=chunkCoords(x,z);
      touchedChunks.add(chunkKey(cx,cz));
     }
@@ -1606,7 +1655,120 @@ function explodeAt(ox,oy,oz,chain){
   tntChainDelay=tntChainSpreadStepSec(chainCtx);
  }
 
+ giveExplosionDrops(explosionDrops);
+ if(removedCount>0)updateBlockPicker();
+
  return removedCount;
+}
+
+function applySurvivalUnlimitedSpecials(){
+ if(!survivalMode)return;
+
+ for(const type of SPECIAL_BLOCK_TYPES){
+  inventory[type]=Infinity;
+ }
+}
+
+function giveMinedBlock(type){
+ if(!survivalMode)return;
+ if(!types.includes(type))return;
+ if(SPECIAL_BLOCK_TYPES.includes(type))return;
+ inventory[type]=(inventory[type]||0)+1;
+ lastMinedBlockType=type;
+}
+
+function recordExplosionDrop(dropCounts,type){
+ if(!type||!types.includes(type))return;
+ if(SPECIAL_BLOCK_TYPES.includes(type))return;
+ dropCounts.set(type,(dropCounts.get(type)||0)+1);
+}
+
+function giveExplosionDrops(dropCounts){
+ if(!survivalMode||!dropCounts?.size)return;
+
+ for(const [type,count] of dropCounts){
+  const grant=Math.floor(count/3);
+  if(grant<=0)continue;
+  inventory[type]=(inventory[type]||0)+grant;
+  lastMinedBlockType=type;
+ }
+}
+
+function creativeInventory(){
+ const inv={};
+
+ for(const type of types)inv[type]=Infinity;
+
+ return inv;
+}
+
+function emptyInventory(){
+ const inv={};
+
+ for(const type of types)inv[type]=0;
+
+ return inv;
+}
+
+function resetInventoryForMode(){
+ if(survivalMode){
+  inventory=emptyInventory();
+  applySurvivalUnlimitedSpecials();
+ }else{
+  inventory=creativeInventory();
+ }
+ lastMinedBlockType=null;
+}
+
+function inventoryCountBadgeHtml(type){
+ if(!survivalMode)return "";
+ const n=inventory[type];
+ if(n===Infinity)return "";
+ return `<span class="blockCountBadge">${n}</span>`;
+}
+
+function updateBlockStockHud(){
+ const wrap=$("blockStockHud");
+ if(!wrap)return;
+
+ if(!survivalMode||!running){
+  wrap.style.display="none";
+  return;
+ }
+
+ if(!lastMinedBlockType){
+  wrap.style.display="none";
+  return;
+ }
+
+ wrap.style.display="flex";
+
+ const type=lastMinedBlockType;
+ const stock=inventory[type];
+
+ $("blockStockSwatch").style.background=colors[type];
+ $("blockStockName").textContent=type.replaceAll("_"," ");
+ $("blockStockCount").textContent=
+  stock===Infinity?"∞":String(stock||0);
+}
+
+function serializeInventoryForSave(){
+ return types.map(type=>{
+  const n=inventory[type];
+  return n===Infinity?0:Math.max(0,n|0);
+ });
+}
+
+function applySerializedInventory(list){
+ const inv=emptyInventory();
+
+ for(let i=0;i<types.length;i++){
+  const n=list[i];
+  inv[types[i]]=typeof n==="number"&&n>=0?n:0;
+ }
+
+ inventory=inv;
+ applySurvivalUnlimitedSpecials();
 }
 
 function mineBlock(){
@@ -1628,7 +1790,7 @@ function mineBlock(){
   removeTorchMount(x,y,z);
   playMinePop("torch");
 
-  if(types.includes("torch"))inventory.torch++;
+  giveMinedBlock("torch");
 
   updateBlockPicker();
   applyCrosshairTransform(1.4);
@@ -1653,7 +1815,7 @@ function mineBlock(){
 
  playMinePop(removed.type);
 
- if(types.includes(removed.type))inventory[removed.type]++;
+ giveMinedBlock(removed.type);
 
  rebuildChunksRevealedByMine(x,y,z,removed);
  updateBlockPicker();
@@ -1674,7 +1836,7 @@ function mineTntBlock(x,y,z){
 
  playMinePop("tnt");
 
- if(types.includes("tnt"))inventory.tnt++;
+ giveMinedBlock("tnt");
 
  rebuildChunksRevealedByMine(x,y,z,removed);
  updateBlockPicker();
@@ -4105,7 +4267,8 @@ function updateStreaming(force=false,simSteps=lastSimStepCount){
  ){
   if(clock.elapsedTime-lastWorldInfoAt>=.4){
    lastWorldInfoAt=clock.elapsedTime;
-   $("worldInfo").textContent=`${weatherName} · ${timeName} · Loaded chunks: ${chunks.size}`;
+   const modePrefix=survivalMode?"Survival · ":"";
+   $("worldInfo").textContent=`${modePrefix}${weatherName} · ${timeName} · Loaded chunks: ${chunks.size}`;
   }
   return;
  }
@@ -4152,11 +4315,13 @@ function updateStreaming(force=false,simSteps=lastSimStepCount){
 
  if(force||clock.elapsedTime-lastWorldInfoAt>=.4){
   lastWorldInfoAt=clock.elapsedTime;
-  $("worldInfo").textContent=`${weatherName} · ${timeName} · Loaded chunks: ${chunks.size}`;
+  const modePrefix=survivalMode?"Survival · ":"";
+  $("worldInfo").textContent=`${modePrefix}${weatherName} · ${timeName} · Loaded chunks: ${chunks.size}`;
  }
 }
 
 function generateWorld(){
+ survivalMode=menuGameMode==="survival";
  activeChunkJob=null;
  activeMeshRebuildJob=null;
 
@@ -4202,13 +4367,7 @@ function generateWorld(){
  pickWorldSeedForSafeSpawn();
  const spawn=playerSpawnPosition(true);
 
- inventory={
-  grass:Infinity,dirt:Infinity,stone:Infinity,sand:Infinity,
-  wood:Infinity,leaves:Infinity,volcanic_rock:Infinity,
-  ruby:Infinity,water:Infinity,molten_rock:Infinity,diamond:Infinity,sapphire:Infinity,
-  snow:Infinity,obsidian:Infinity,gold:Infinity,
-  emerald:Infinity,clay:Infinity,window:Infinity,torch:Infinity,tnt:Infinity
- };
+ resetInventoryForMode();
 
  player.x=spawn.x;
  player.z=spawn.z;
@@ -4272,7 +4431,12 @@ function fillBlockOptionButtons(container,typeList){
   const i=types.indexOf(type);
   const button=document.createElement("button");
   button.className="blockOption"+(selected===i?" selected":"");
-  button.innerHTML=`<span class="blockSwatch" style="background:${colors[type]}"></span><span>${type.replaceAll("_"," ")}</span>`;
+  button.innerHTML=
+   `<span class="blockSwatchWrap">`+
+   `<span class="blockSwatch" style="background:${colors[type]}"></span>`+
+   inventoryCountBadgeHtml(type)+
+   `</span>`+
+   `<span>${type.replaceAll("_"," ")}</span>`;
   button.onclick=()=>{
    selected=i;
    updateBlockPicker();
@@ -4288,11 +4452,13 @@ function fillBlockOptionButtons(container,typeList){
 
 function updateBlockPicker(){
  fillBlockOptionButtons($("blockOptions"),BLOCK_PICKER_TYPES);
+ updateBlockStockHud();
 }
 
 function updateSpecialBlockPicker(){
  fillBlockOptionButtons($("specialBlockOptions"),SPECIAL_BLOCK_TYPES);
  updateWindowFramePicker();
+ updateBlockStockHud();
 }
 
 function closeAllBlockPickers(){
@@ -4420,6 +4586,7 @@ const mapPins=new Map();
 let mapPinsVersion=0;
 const MAP_PIN_FOOTER_MAGIC=0x21534e50;
 const MAP_PIN_BYTES_V2=12;
+const SAVE_GAME_FOOTER_MAGIC=0x474d4243;
 let frameEnvironmentCaveDark=0;
 let frameEnvironmentCaveDarkAt=-1;
 
@@ -5020,6 +5187,46 @@ function encodeMapPinsFooter(){
  return bytes;
 }
 
+function encodeGameModeInventoryFooter(){
+ const bytes=new Uint8Array(5+types.length*2);
+ const view=new DataView(bytes.buffer);
+
+ view.setUint32(0,SAVE_GAME_FOOTER_MAGIC,true);
+ view.setUint8(4,survivalMode?1:0);
+
+ let off=5;
+
+ for(const type of types){
+  const raw=inventory[type];
+  const n=raw===Infinity?0:Math.min(65535,Math.max(0,raw|0));
+  view.setUint16(off,n,true);
+  off+=2;
+ }
+
+ return bytes;
+}
+
+function decodeGameModeInventoryFooter(bytes){
+ if(bytes.length<5)return null;
+
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+
+ if(view.getUint32(0,true)!==SAVE_GAME_FOOTER_MAGIC)return null;
+
+ const survival=view.getUint8(4)===1;
+ const need=5+types.length*2;
+
+ if(bytes.length<need)return {survivalMode:survival,inventory:null};
+
+ const counts=[];
+
+ for(let i=0;i<types.length;i++){
+  counts.push(view.getUint16(5+i*2,true));
+ }
+
+ return{survivalMode:survival,inventory:counts};
+}
+
 function splitSaveBlobModsAndPins(bytes,start){
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
 
@@ -5029,32 +5236,28 @@ function splitSaveBlobModsAndPins(bytes,start){
   const count=view.getUint16(i+4,true);
   const pins=[];
   let off=i+6;
-  const dataLen=bytes.length-off;
-  const stride=count>0?Math.floor(dataLen/count):8;
 
   for(let p=0;p<count;p++){
-   if(off+8>bytes.length)break;
+   if(off+MAP_PIN_BYTES_V2>bytes.length)break;
    const entry={
     x:view.getInt32(off,true),
     z:view.getInt32(off+4,true),
     color:MAP_PIN_COLORS[0]
    };
-   off+=8;
-   if(stride>=MAP_PIN_BYTES_V2&&off+4<=bytes.length){
-    const rgb=view.getUint32(off,true);
-    off+=4;
-    entry.color="#"+rgb.toString(16).padStart(6,"0");
-   }
+   const rgb=view.getUint32(off+8,true);
+   entry.color="#"+rgb.toString(16).padStart(6,"0");
+   off+=MAP_PIN_BYTES_V2;
    pins.push(entry);
   }
 
   return{
    modsBytes:bytes.subarray(start,i),
-   pins
+   pins,
+   end:off
   };
  }
 
- return{modsBytes:bytes.subarray(start),pins:[]};
+ return{modsBytes:bytes.subarray(start),pins:[],end:bytes.length};
 }
 
 function onMinimapStageClick(e){
@@ -5518,6 +5721,7 @@ function updateHUD(){
  }
 
  drawStaminaWheel();
+ updateBlockStockHud();
 }
 
 function enterWorld(){
@@ -5533,7 +5737,21 @@ function enterWorld(){
  updateMinimap(true);
 
  renderer.domElement.requestPointerLock?.();
- toast("Welcome to your mountain world!");
+ toast(
+  survivalMode
+   ?"Survival — mine blocks before you can place them!"
+   :"Welcome to your mountain world!"
+ );
+}
+
+for(const btn of document.querySelectorAll(".modeOption")){
+ btn.onclick=()=>{
+  document.querySelectorAll(".modeOption").forEach(b=>{
+   b.classList.remove("selected");
+  });
+  btn.classList.add("selected");
+  menuGameMode=btn.dataset.mode||"creative";
+ };
 }
 
 $("play").onclick=()=>{
@@ -7987,12 +8205,14 @@ function encodeSaveV12Blob(){
  const playerBytes=new Float32Array([player.x,player.y,player.z,yaw,pitch]);
  const mods=encodeChunkModificationsBlob();
  const pinFooter=encodeMapPinsFooter();
+ const gameFooter=encodeGameModeInventoryFooter();
  const bytes=new Uint8Array(
   SAVE_MAGIC_BYTES_V12.length+
   playerBytes.byteLength+
   4+
   mods.length+
-  pinFooter.length
+  pinFooter.length+
+  gameFooter.length
  );
  const view=new DataView(bytes.buffer);
 
@@ -8005,6 +8225,8 @@ function encodeSaveV12Blob(){
  bytes.set(mods,off);
  off+=mods.length;
  bytes.set(pinFooter,off);
+ off+=pinFooter.length;
+ bytes.set(gameFooter,off);
 
  return bytes;
 }
@@ -8025,8 +8247,10 @@ function decodeSaveV12Blob(bytes){
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const seed=view.getUint32(metaOffset,true);
  const tail=bytes.subarray(metaOffset+4);
- const {modsBytes,pins}=splitSaveBlobModsAndPins(tail,0);
- const modifiedChunks=decodeChunkModificationsBlob(modsBytes);
+ const split=splitSaveBlobModsAndPins(tail,0);
+ const modifiedChunks=decodeChunkModificationsBlob(split.modsBytes);
+ const gameTail=tail.subarray(split.end);
+ const gameFooter=decodeGameModeInventoryFooter(gameTail);
 
  return{
   version:12,
@@ -8039,7 +8263,9 @@ function decodeSaveV12Blob(bytes){
    pitch:playerView[4]
   },
   modifiedChunks,
-  mapPins:pins
+  mapPins:split.pins,
+  survivalMode:!!gameFooter?.survivalMode,
+  inventory:gameFooter?.inventory||null
  };
 }
 
@@ -8139,7 +8365,9 @@ function normalizeLoadedSave(data){
     group[1],
     group[2].map(decodeModificationEntry)
    ]),
-   mapPins:data.mapPins||null
+   mapPins:data.mapPins||null,
+   survivalMode:!!data.survival,
+   inventory:Array.isArray(data.inv)?data.inv:null
   };
  }
 
@@ -8235,13 +8463,20 @@ function serializeMapPinsForSave(){
 }
 
 function buildSavePayloadV10Object(){
- return{
+ const payload={
   v:10,
   s:worldSeed,
   p:[player.x,player.y,player.z,yaw,pitch],
   m:serializeModifiedChunksForSave(),
   mapPins:serializeMapPinsForSave()
  };
+
+ if(survivalMode){
+  payload.survival=1;
+  payload.inv=serializeInventoryForSave();
+ }
+
+ return payload;
 }
 
 async function buildSavePayloadAfterSync(){
@@ -8502,13 +8737,14 @@ async function loadWorld(){
    player.y=spawn.y+.5;
   }
 
-  inventory={
-   grass:Infinity,dirt:Infinity,stone:Infinity,sand:Infinity,
-   wood:Infinity,leaves:Infinity,volcanic_rock:Infinity,
-   ruby:Infinity,water:Infinity,molten_rock:Infinity,diamond:Infinity,sapphire:Infinity,
-   snow:Infinity,obsidian:Infinity,gold:Infinity,
-   emerald:Infinity,clay:Infinity,window:Infinity,torch:Infinity,tnt:Infinity
-  };
+  survivalMode=!!data.survivalMode;
+
+  if(survivalMode){
+   if(data.inventory)applySerializedInventory(data.inventory);
+   else resetInventoryForMode();
+  }else{
+   resetInventoryForMode();
+  }
 
   flight=false;
   thirdPerson=false;
