@@ -1090,22 +1090,26 @@ function makeTntCapTexture(){
 }
 
 function makeTntSideTexture(){
+ const size=128;
  const c=document.createElement("canvas");
- c.width=c.height=16;
+ c.width=c.height=size;
  const ctx=c.getContext("2d");
+ ctx.imageSmoothingEnabled=true;
  ctx.fillStyle="#d6d6d6";
- ctx.fillRect(0,0,16,16);
+ ctx.fillRect(0,0,size,size);
  ctx.fillStyle="#b33a3a";
- ctx.fillRect(0,0,16,3);
- ctx.fillRect(0,13,16,3);
+ const band=size/16*3;
+ ctx.fillRect(0,0,size,band);
+ ctx.fillRect(0,size-band,size,band);
  ctx.fillStyle="#2e2e2e";
- ctx.font="bold 6px monospace";
+ ctx.font='bold 44px Arial,Helvetica,sans-serif';
  ctx.textAlign="center";
  ctx.textBaseline="middle";
- ctx.fillText("tnt",8,8);
+ ctx.fillText("TNT",size/2,size/2);
  const t=new THREE.CanvasTexture(c);
- t.magFilter=THREE.NearestFilter;
- t.minFilter=THREE.NearestFilter;
+ t.magFilter=THREE.LinearFilter;
+ t.minFilter=THREE.LinearMipmapLinearFilter;
+ t.generateMipmaps=true;
  t.colorSpace=THREE.SRGBColorSpace;
  return t;
 }
@@ -1118,6 +1122,8 @@ const TNT_BLAST_RADIUS=4;
 const TNT_TAP_MAX_MS=200;
 const TNT_FUSE_HOLD_MS=520;
 const TNT_CHAIN_STEP_SEC=.44/9;
+const TNT_CHAIN_STEP_MIN_SEC=TNT_CHAIN_STEP_SEC/7;
+const TNT_CHAIN_SPEED_RAMP=34;
 let leftMouseMining=false;
 let tntFuseHold=null;
 const tntChainQueue=[];
@@ -1443,6 +1449,29 @@ function clearTntChainQueue(){
  tntChainDelay=0;
 }
 
+function tntChainIntensity(chainCtx){
+ if(!chainCtx)return 1;
+
+ let queuedInPipe=0;
+
+ for(const item of tntChainQueue){
+  if(item.chain===chainCtx)queuedInPipe++;
+ }
+
+ return chainCtx.exploded.size+chainCtx.queued.size+queuedInPipe;
+}
+
+function tntChainSpreadStepSec(chainCtx){
+ const intensity=tntChainIntensity(chainCtx);
+ const ramp=THREE.MathUtils.smoothstep(intensity-1,0,TNT_CHAIN_SPEED_RAMP);
+
+ return THREE.MathUtils.lerp(
+  TNT_CHAIN_STEP_SEC,
+  TNT_CHAIN_STEP_MIN_SEC,
+  ramp
+ );
+}
+
 function updateTntChain(dt){
  if(!tntChainQueue.length)return;
 
@@ -1450,7 +1479,7 @@ function updateTntChain(dt){
  if(tntChainDelay>0)return;
 
  const next=tntChainQueue.shift();
- tntChainDelay=TNT_CHAIN_STEP_SEC;
+ tntChainDelay=tntChainSpreadStepSec(next.chain);
  explodeAt(next.x,next.y,next.z,next.chain);
 }
 
@@ -1573,7 +1602,9 @@ function explodeAt(ox,oy,oz,chain){
   tntChainQueue.push({x:t.x,y:t.y,z:t.z,chain:chainCtx});
  }
 
- if(tntChainQueue.length&&!tntChainDelay)tntChainDelay=TNT_CHAIN_STEP_SEC;
+ if(tntChainQueue.length&&!tntChainDelay){
+  tntChainDelay=tntChainSpreadStepSec(chainCtx);
+ }
 
  return removedCount;
 }
@@ -3426,8 +3457,7 @@ function rebuildChunksRevealedByMine(x,y,z,removed){
 
  if(removed.type!=="torch"&&removed.type!=="door"){
   if(!patchRemoveBlockMesh(removed,patchOpts)){
-   pendingNeighborRebuilds.add(mck);
-   if(!activeMeshRebuildJob)beginMeshRebuildJob(mck);
+   rebuildChunk(mcx,mcz);
   }
  }
 
@@ -3475,6 +3505,8 @@ function finishMeshRebuildJob(job){
   if(torchWork)rebuildChunkTorches(chunk);
  }
 
+ if(job?.retiredMeshes?.length)disposeChunkMeshes(job.retiredMeshes);
+
  bumpChunkMeshes();
  activeMeshRebuildJob=null;
 }
@@ -3492,7 +3524,8 @@ function advanceMeshRebuildJob(meshTypesPerFrame,budgetMs){
  const deadline=performance.now()+budgetMs;
 
  if(job.phase==="prep"){
-  disposeChunkMeshes(chunk.meshes);
+  job.retiredMeshes=chunk.meshes;
+  chunk.meshes=[];
   job.buckets=bucketBlocksForChunk(chunk);
   job.typeKeys=buildChunkMeshTypeKeys(job.buckets);
   job.typeIdx=0;
@@ -3542,7 +3575,17 @@ function beginMeshRebuildJob(ck){
 }
 
 function cancelMeshRebuildJobIf(ck){
- if(activeMeshRebuildJob?.ck===ck)activeMeshRebuildJob=null;
+ if(activeMeshRebuildJob?.ck!==ck)return;
+
+ const job=activeMeshRebuildJob;
+ const chunk=chunks.get(ck);
+
+ if(job.retiredMeshes?.length&&chunk){
+  disposeChunkMeshes(chunk.meshes);
+  chunk.meshes=job.retiredMeshes;
+ }
+
+ activeMeshRebuildJob=null;
 }
 
 function drainOneNeighborRebuild(){
@@ -3653,7 +3696,7 @@ function findChunkMeshByType(chunk,type){
 
   const list=mesh.userData.blockList;
 
-  if(list?.[0]?.type===type){
+  if(list?.length&&chunkMeshTypeForBlock(list[0])===type){
    mesh.userData.blockType=type;
    return mesh;
   }
@@ -5713,8 +5756,6 @@ function getTarget(){
 
  if(hit.instanceId!=null&&list?.[hit.instanceId]){
   ({x,y,z}=list[hit.instanceId]);
- }else if(list?.length){
-  ({x,y,z}=list[0]);
  }else{
   ({x,y,z}=blockCoordsFromHit(hit));
  }
@@ -5723,7 +5764,20 @@ function getTarget(){
  y=Math.round(y);
  z=Math.round(z);
 
- const stored=getBlock(x,y,z);
+ let stored=getBlock(x,y,z);
+ if(!stored){
+  const fromHit=blockCoordsFromHit(hit);
+  const hx=Math.round(fromHit.x);
+  const hy=Math.round(fromHit.y);
+  const hz=Math.round(fromHit.z);
+  if(hx!==x||hy!==y||hz!==z)stored=getBlock(hx,hy,hz);
+  if(stored){
+   x=hx;
+   y=hy;
+   z=hz;
+  }
+ }
+
  if(!stored)return null;
 
  return {hit,b:stored};
@@ -6748,53 +6802,60 @@ const FOOTPRINT_BASE_OPACITY=.52;
 
 function makeFootprintTexture(){
  const c=document.createElement("canvas");
- c.width=200;
+ c.width=180;
  c.height=280;
  const ctx=c.getContext("2d");
+ const cx=90;
  ctx.clearRect(0,0,c.width,c.height);
 
- // Soft barefoot sole (right foot, toes up); mirrored for the other foot.
- ctx.beginPath();
- ctx.moveTo(100,262);
- ctx.bezierCurveTo(128,260,136,236,130,208);
- ctx.bezierCurveTo(134,176,128,142,118,114);
- ctx.bezierCurveTo(112,94,102,82,90,78);
- ctx.bezierCurveTo(72,74,58,82,50,72);
- ctx.bezierCurveTo(38,54,42,34,56,24);
- ctx.bezierCurveTo(68,16,82,18,94,26);
- ctx.bezierCurveTo(106,20,120,24,128,36);
- ctx.bezierCurveTo(136,48,132,62,120,72);
- ctx.bezierCurveTo(108,86,100,102,96,122);
- ctx.bezierCurveTo(88,148,84,178,86,208);
- ctx.bezierCurveTo(88,238,92,254,100,262);
- ctx.closePath();
+ // Top-down shoe sole (toes toward top); mirrored on X for the other foot.
+ function solePath(){
+  ctx.beginPath();
+  ctx.moveTo(cx,252);
+  ctx.bezierCurveTo(cx+34,250,cx+40,218,cx+38,186);
+  ctx.bezierCurveTo(cx+36,152,cx+34,124,cx+30,98);
+  ctx.bezierCurveTo(cx+48,84,cx+52,58,cx+44,36);
+  ctx.bezierCurveTo(cx+34,18,cx+14,14,cx,20);
+  ctx.bezierCurveTo(cx-14,14,cx-34,18,cx-44,36);
+  ctx.bezierCurveTo(cx-52,58,cx-48,84,cx-30,98);
+  ctx.bezierCurveTo(cx-34,124,cx-36,152,cx-38,186);
+  ctx.bezierCurveTo(cx-40,218,cx-34,250,cx,252);
+  ctx.closePath();
+ }
 
- const shade=ctx.createRadialGradient(100,148,14,100,148,118);
- shade.addColorStop(0,"rgba(255,255,255,1)");
- shade.addColorStop(.55,"rgba(255,255,255,.82)");
- shade.addColorStop(.85,"rgba(255,255,255,.35)");
+ solePath();
+ const shade=ctx.createRadialGradient(cx,138,12,cx,138,128);
+ shade.addColorStop(0,"rgba(255,255,255,.98)");
+ shade.addColorStop(.5,"rgba(255,255,255,.78)");
+ shade.addColorStop(.82,"rgba(255,255,255,.28)");
  shade.addColorStop(1,"rgba(255,255,255,0)");
- ctx.filter="blur(3px)";
+ ctx.filter="blur(2px)";
  ctx.fillStyle=shade;
  ctx.fill();
  ctx.filter="none";
 
+ solePath();
+ ctx.fillStyle="rgba(255,255,255,.55)";
+ ctx.fill();
+ ctx.strokeStyle="rgba(0,0,0,.2)";
+ ctx.lineWidth=5;
+ ctx.stroke();
+
+ ctx.strokeStyle="rgba(0,0,0,.12)";
+ ctx.lineWidth=3;
+ ctx.lineCap="round";
  ctx.beginPath();
- ctx.moveTo(100,262);
- ctx.bezierCurveTo(128,260,136,236,130,208);
- ctx.bezierCurveTo(134,176,128,142,118,114);
- ctx.bezierCurveTo(112,94,102,82,90,78);
- ctx.bezierCurveTo(72,74,58,82,50,72);
- ctx.bezierCurveTo(38,54,42,34,56,24);
- ctx.bezierCurveTo(68,16,82,18,94,26);
- ctx.bezierCurveTo(106,20,120,24,128,36);
- ctx.bezierCurveTo(136,48,132,62,120,72);
- ctx.bezierCurveTo(108,86,100,102,96,122);
- ctx.bezierCurveTo(88,148,84,178,86,208);
- ctx.bezierCurveTo(88,238,92,254,100,262);
- ctx.closePath();
- ctx.strokeStyle="rgba(0,0,0,.22)";
- ctx.lineWidth=7;
+ ctx.moveTo(cx-22,228);
+ ctx.quadraticCurveTo(cx,218,cx+22,228);
+ ctx.stroke();
+
+ ctx.beginPath();
+ for(let i=0;i<4;i++){
+  const y=58+i*14;
+  const w=26-i*3;
+  ctx.moveTo(cx-w,y);
+  ctx.lineTo(cx+w,y);
+ }
  ctx.stroke();
 
  const t=new THREE.CanvasTexture(c);
@@ -6806,7 +6867,7 @@ function makeFootprintTexture(){
 }
 
 const footprintTex=makeFootprintTexture();
-const footprintShapeGeo=new THREE.PlaneGeometry(.28,.46);
+const footprintShapeGeo=new THREE.PlaneGeometry(.26,.42);
 footprintShapeGeo.rotateX(-Math.PI/2);
 
 function clearFootprints(){
@@ -6893,13 +6954,20 @@ function maybeLeaveFootprint(){
 
  if(!FOOTPRINT_SURFACES.has(surface.type))return;
 
- const footYaw=playerLookYaw()+Math.PI;
- const lat=.17*side;
- const fx=player.x+Math.cos(footYaw)*lat;
- const fz=player.z-Math.sin(footYaw)*lat;
+ const walkYaw=movementFacingYaw();
+ const footYaw=walkYaw+Math.PI;
+ const fwdX=-Math.sin(walkYaw);
+ const fwdZ=-Math.cos(walkYaw);
+ const rightX=Math.cos(walkYaw);
+ const rightZ=-Math.sin(walkYaw);
+ const lat=.19;
+ const stride=.1*side;
+ const fx=player.x+rightX*lat*side+fwdX*stride;
+ const fz=player.z+rightZ*lat*side+fwdZ*stride;
  const floor=groundBelow(player.x,player.y,player.z);
+ const toeOut=side*.14;
 
- spawnFootprint(fx,floor+.03,fz,footYaw,side,surface.type);
+ spawnFootprint(fx,floor+.03,fz,footYaw+toeOut,side,surface.type);
 }
 
 function updateFootprints(dt){
@@ -6954,12 +7022,13 @@ function canPlaceTorchOnBlock(x,y,z){
  return chunks.has(chunkKey(cx,cz));
 }
 
-function placeBlock(){
+function placeBlock(opts){
+ const silent=!!opts?.silent;
  const type=types[selected];
 
  const stock=inventory[type];
  if(stock!==Infinity&&(stock||0)<=0){
-  toast("No "+type+" blocks left!");
+  if(!silent)toast("No "+type+" blocks left!");
   return;
  }
 
@@ -7013,7 +7082,7 @@ function placeBlock(){
    }
 
    if(!found){
-    toast("No space to place a block");
+    if(!silent)toast("No space to place a block");
     return;
    }
   }
@@ -7032,7 +7101,7 @@ function placeBlock(){
   torchFace=torchFace||{x:0,y:1,z:0};
 
   if(!canPlaceTorchOnBlock(x,y,z)){
-   toast("Torch needs solid block support");
+   if(!silent)toast("Torch needs solid block support");
    return;
   }
 
@@ -7047,7 +7116,7 @@ function placeBlock(){
  }
 
  if(!canPlace(x,y,z)){
-  toast("Cannot place a block there");
+  if(!silent)toast("Cannot place a block there");
   return;
  }
 
@@ -8069,7 +8138,8 @@ function normalizeLoadedSave(data){
     group[0],
     group[1],
     group[2].map(decodeModificationEntry)
-   ])
+   ]),
+   mapPins:data.mapPins||null
   };
  }
 
@@ -8086,14 +8156,120 @@ const SAVE_COMPRESS_PREFIX="BWz";
 const SAVE_V11_PREFIX="BW11";
 const SAVE_V12_PREFIX="BW12";
 
+function bytesToBase64(bytes){
+ const chunk=0x8000;
+ let bin="";
+
+ for(let i=0;i<bytes.length;i+=chunk){
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+ }
+
+ return btoa(bin);
+}
+
+function canWriteLocalStorage(){
+ try{
+  const probe="__rainbow_blockworld_storage_probe__";
+  localStorage.setItem(probe,"1");
+  localStorage.removeItem(probe);
+  return true;
+ }catch(e){
+  return false;
+ }
+}
+
+function cloneMapOfMaps(map){
+ const out=new Map();
+
+ for(const [key,inner] of map){
+  out.set(key,new Map(inner));
+ }
+
+ return out;
+}
+
+function snapshotModificationPersistState(){
+ return{
+  exploredChunkArchives:new Map(exploredChunkArchives),
+  modifiedByChunk:cloneMapOfMaps(modifiedByChunk),
+  modifiedBlocks:new Map(modifiedBlocks),
+  modifiedTorchAttach:new Map(modifiedTorchAttach),
+  modifiedWindowFrame:new Map(modifiedWindowFrame)
+ };
+}
+
+function restoreModificationPersistState(snap){
+ exploredChunkArchives.clear();
+
+ for(const [key,value]of snap.exploredChunkArchives){
+  exploredChunkArchives.set(key,value);
+ }
+
+ modifiedByChunk.clear();
+
+ for(const [key,value]of snap.modifiedByChunk){
+  modifiedByChunk.set(key,new Map(value));
+ }
+
+ modifiedBlocks.clear();
+
+ for(const [key,value]of snap.modifiedBlocks){
+  modifiedBlocks.set(key,value);
+ }
+
+ modifiedTorchAttach.clear();
+
+ for(const [key,value]of snap.modifiedTorchAttach){
+  modifiedTorchAttach.set(key,value);
+ }
+
+ modifiedWindowFrame.clear();
+
+ for(const [key,value]of snap.modifiedWindowFrame){
+  modifiedWindowFrame.set(key,value);
+ }
+}
+
+function serializeMapPinsForSave(){
+ return[...mapPins.values()].map(p=>({x:p.x,z:p.z,color:p.color}));
+}
+
+function buildSavePayloadV10Object(){
+ return{
+  v:10,
+  s:worldSeed,
+  p:[player.x,player.y,player.z,yaw,pitch],
+  m:serializeModifiedChunksForSave(),
+  mapPins:serializeMapPinsForSave()
+ };
+}
+
+async function buildSavePayloadAfterSync(){
+ const v12Bytes=encodeSaveV12Blob();
+
+ if(typeof CompressionStream!=="undefined"){
+  try{
+   return SAVE_V12_PREFIX+await deflateBytesToBase64(v12Bytes);
+  }catch(e){}
+ }
+
+ const json=JSON.stringify(buildSavePayloadV10Object());
+
+ if(typeof CompressionStream!=="undefined"){
+  try{
+   return SAVE_COMPRESS_PREFIX+await deflateTextToBase64(json);
+  }catch(e){}
+ }
+
+ return json;
+}
+
 async function deflateBytesToBase64(bytes){
  const stream=new Blob([bytes])
   .stream()
   .pipeThrough(new CompressionStream("deflate"));
  const out=new Uint8Array(await new Response(stream).arrayBuffer());
- let bin="";
- for(let i=0;i<out.length;i++)bin+=String.fromCharCode(out[i]);
- return btoa(bin);
+ return bytesToBase64(out);
 }
 
 async function inflateBase64ToBytes(b64){
@@ -8111,9 +8287,7 @@ async function deflateTextToBase64(text){
   .stream()
   .pipeThrough(new CompressionStream("deflate"));
  const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
- let bin="";
- for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
- return btoa(bin);
+ return bytesToBase64(bytes);
 }
 
 async function inflateBase64ToText(b64){
@@ -8174,31 +8348,45 @@ function importChunkModifications(groups){
 }
 
 async function saveWorld(){
+ if(!canWriteLocalStorage()){
+  toast(
+   "Save failed — browser blocked storage. Open via http://localhost (not file://) or allow site data."
+  );
+  return;
+ }
+
+ const persistSnap=snapshotModificationPersistState();
+ let payload;
+
  try{
   syncAllChunkModificationsBeforeSave();
+  payload=await buildSavePayloadAfterSync();
+ }catch(e){
+  console.error(e);
+  restoreModificationPersistState(persistSnap);
+  toast("Save failed — could not pack world data");
+  return;
+ }
 
-  let payload;
-
-  if(typeof CompressionStream!=="undefined"){
-   payload=SAVE_V12_PREFIX+await deflateBytesToBase64(encodeSaveV12Blob());
-  }else{
-   const data={
-    v:10,
-    s:worldSeed,
-    p:[player.x,player.y,player.z,yaw,pitch],
-    m:serializeModifiedChunksForSave()
-   };
-   payload=JSON.stringify(data);
-  }
-
-  clearAllGameSaves();
+ try{
   localStorage.setItem(SAVE_KEY,payload);
+
+  for(const key of gameSaveStorageKeys()){
+   if(key!==SAVE_KEY)localStorage.removeItem(key);
+  }
 
   toast("World saved! 💾");
   updateSaveButtons();
-
  }catch(e){
-  toast("Save failed — storage may be full");
+  console.error(e);
+  restoreModificationPersistState(persistSnap);
+  const full=
+   e?.name==="QuotaExceededError"||e?.code===22;
+  toast(
+   full
+    ?"Save failed — storage full. Delete old save or explore less before saving."
+    :"Save failed — storage may be full or blocked"
+  );
  }
 }
 
@@ -8882,21 +9070,21 @@ let lastFootstepAt=0;
 function footstepSurfaceTone(group){
  switch(group){
   case"grass":
-   return{heelHz:96,scuffHz:720,scuffMix:.34,thudMix:.42};
+   return{heelHz:92,scuffHz:340,scuffMix:.2,thudMix:.5};
   case"dirt":
-   return{heelHz:88,scuffHz:520,scuffMix:.28,thudMix:.48};
+   return{heelHz:86,scuffHz:280,scuffMix:.16,thudMix:.54};
   case"sand":
-   return{heelHz:82,scuffHz:880,scuffMix:.46,thudMix:.36};
+   return{heelHz:80,scuffHz:360,scuffMix:.22,thudMix:.44};
   case"snow":
-   return{heelHz:92,scuffHz:640,scuffMix:.4,thudMix:.34};
+   return{heelHz:88,scuffHz:300,scuffMix:.18,thudMix:.4};
   case"wood":
-   return{heelHz:102,scuffHz:460,scuffMix:.22,thudMix:.52};
+   return{heelHz:98,scuffHz:240,scuffMix:.1,thudMix:.56};
   case"glass":
-   return{heelHz:108,scuffHz:980,scuffMix:.18,thudMix:.46};
+   return{heelHz:104,scuffHz:420,scuffMix:.08,thudMix:.48};
   case"wet":
-   return{heelHz:76,scuffHz:410,scuffMix:.24,thudMix:.38};
+   return{heelHz:74,scuffHz:220,scuffMix:.12,thudMix:.42};
   default:
-   return{heelHz:110,scuffHz:380,scuffMix:.12,thudMix:.58};
+   return{heelHz:102,scuffHz:260,scuffMix:.08,thudMix:.6};
  }
 }
 
@@ -8942,20 +9130,20 @@ function playFootstep(blockType,footSide=1,intensity=1){
   pan.connect(ctx.destination);
 
   const heel=ctx.createOscillator();
-  heel.type="sine";
-  heel.frequency.setValueAtTime(heelHz*1.16,t);
-  heel.frequency.exponentialRampToValueAtTime(heelHz*.62,t+.055);
+  heel.type="triangle";
+  heel.frequency.setValueAtTime(heelHz*1.08,t);
+  heel.frequency.exponentialRampToValueAtTime(heelHz*.58,t+.06);
 
   const heelGain=ctx.createGain();
-  const heelPeak=.09*intensity*(group==="stone"||group==="glass"?1.05:1);
+  const heelPeak=.11*intensity*(group==="stone"||group==="glass"?1.05:1);
   heelGain.gain.setValueAtTime(.0001,t);
   heelGain.gain.linearRampToValueAtTime(heelPeak,t+.003);
   heelGain.gain.exponentialRampToValueAtTime(.0001,t+.11);
 
   const heelLow=ctx.createBiquadFilter();
   heelLow.type="lowpass";
-  heelLow.frequency.value=240;
-  heelLow.Q.value=.7;
+  heelLow.frequency.value=190;
+  heelLow.Q.value=.85;
 
   heel.connect(heelLow);
   heelLow.connect(heelGain);
@@ -8968,9 +9156,9 @@ function playFootstep(blockType,footSide=1,intensity=1){
   thud.buffer=thudBuf;
 
   const thudFilter=ctx.createBiquadFilter();
-  thudFilter.type="bandpass";
-  thudFilter.frequency.value=120+tone.thudMix*180;
-  thudFilter.Q.value=.55;
+  thudFilter.type="lowpass";
+  thudFilter.frequency.value=95+tone.thudMix*120;
+  thudFilter.Q.value=.7;
 
   const thudGain=ctx.createGain();
   const thudPeak=.075*intensity*tone.thudMix*1.35;
@@ -8983,48 +9171,26 @@ function playFootstep(blockType,footSide=1,intensity=1){
   thud.start(t);
 
   if(tone.scuffMix>.05){
-   const scuffBuf=footstepNoiseBurst(ctx,.048,1.45);
+   const scuffBuf=footstepNoiseBurst(ctx,.04,2.2);
    const scuff=ctx.createBufferSource();
    scuff.buffer=scuffBuf;
 
    const scuffFilter=ctx.createBiquadFilter();
-   scuffFilter.type="bandpass";
-   scuffFilter.frequency.value=tone.scuffHz+(Math.random()-.5)*90;
-   scuffFilter.Q.value=.62;
+   scuffFilter.type="lowpass";
+   scuffFilter.frequency.value=tone.scuffHz+(Math.random()-.5)*40;
+   scuffFilter.Q.value=.55;
 
    const scuffGain=ctx.createGain();
-   const scuffPeak=.042*intensity*tone.scuffMix;
-   scuffGain.gain.setValueAtTime(.0001,t+.012);
-   scuffGain.gain.linearRampToValueAtTime(scuffPeak,t+.02);
-   scuffGain.gain.exponentialRampToValueAtTime(.0001,t+.085);
+   const scuffPeak=.03*intensity*tone.scuffMix;
+   scuffGain.gain.setValueAtTime(.0001,t+.014);
+   scuffGain.gain.linearRampToValueAtTime(scuffPeak,t+.024);
+   scuffGain.gain.exponentialRampToValueAtTime(.0001,t+.07);
 
    scuff.connect(scuffFilter);
    scuffFilter.connect(scuffGain);
    scuffGain.connect(out);
-   scuff.start(t+.01);
+   scuff.start(t+.012);
   }
-
-  const toe=ctx.createOscillator();
-  toe.type="triangle";
-  const toeHz=heelHz*2.35+(Math.random()-.5)*18;
-  toe.frequency.setValueAtTime(toeHz,t+.03);
-  toe.frequency.exponentialRampToValueAtTime(toeHz*.82,t+.07);
-
-  const toeGain=ctx.createGain();
-  const toePeak=.022*intensity;
-  toeGain.gain.setValueAtTime(.0001,t+.028);
-  toeGain.gain.linearRampToValueAtTime(toePeak,t+.036);
-  toeGain.gain.exponentialRampToValueAtTime(.0001,t+.075);
-
-  const toeFilter=ctx.createBiquadFilter();
-  toeFilter.type="highpass";
-  toeFilter.frequency.value=260;
-
-  toe.connect(toeFilter);
-  toeFilter.connect(toeGain);
-  toeGain.connect(out);
-  toe.start(t+.028);
-  toe.stop(t+.08);
  }catch(e){}
 }
 
