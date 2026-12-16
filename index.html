@@ -4,18 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BlockWorld 3D | Rainbow Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#83ceff;font-family:Arial,sans-serif;color:white}
+html,body,button,input,select,textarea{font-family:"Silkscreen",monospace}
+body{margin:0;overflow:hidden;background:#83ceff;color:white;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed}
 canvas{display:block}
 button{cursor:pointer;border:0;border-radius:6px;padding:11px 15px;background:#65d65b;color:white;font-weight:bold;font-size:14px;box-shadow:0 4px #348c36}
 button:hover{filter:brightness(1.12)}
 #menu,#pause,#worldLoading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c31a6,#071c31e8)}
-#worldLoading{display:none;z-index:25;background:linear-gradient(#071c31d8,#071c31ee);pointer-events:auto}
-#worldLoading .loadingPanel{width:min(92%,380px);padding:32px 28px;border:2px solid #a5e7ff;border-radius:15px;background:linear-gradient(145deg,#274867,#12243b);box-shadow:0 20px 70px #0009;text-align:center}
-#worldLoading h2{margin:0 0 10px;color:#9cff8b;font-size:26px;letter-spacing:2px}
-#worldLoading .loadingHint{margin:0;font-size:13px;color:#a8d9ff;line-height:1.45}
-#worldLoadingBar{margin:20px 0 0;height:16px;border-radius:8px;background:#0d1a2a;border:1px solid #6d8497;overflow:hidden;box-shadow:inset 0 2px 6px #0006}
+@keyframes menuBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes menuPanelIn{from{opacity:0;transform:translateY(28px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes menuTitleIn{from{opacity:0;letter-spacing:.12em}to{opacity:1;letter-spacing:.03em}}
+#menu{animation:menuBackdropIn 1.4s ease-out both}
+#menu>.panel{animation:menuPanelIn 1.85s cubic-bezier(.22,1,.36,1) .25s both}
+#worldLoading{display:none;z-index:25;flex-direction:column;gap:20px;background:linear-gradient(#071c31d8,#071c31ee);pointer-events:auto}
+#worldLoading .loadingStack{width:min(92%,320px);text-align:center}
+#worldLoading h2{margin:0;color:#9cff8b;font-size:26px;letter-spacing:2px;font-weight:bold}
+#worldLoadingBar{height:16px;border-radius:8px;background:#0d1a2a;border:1px solid #6d8497;overflow:hidden;box-shadow:inset 0 2px 6px #0006}
 #worldLoadingBarFill{height:100%;width:0%;border-radius:7px;background:linear-gradient(90deg,#4cb842,#9cff8b,#65d65b);box-shadow:0 0 12px #9cff8b66}
 #pointerLockPrompt{display:none;position:fixed;inset:0;z-index:24;align-items:center;justify-content:center;background:#071c3188;cursor:pointer;pointer-events:auto}
 #pointerLockPrompt .pointerLockPanel{pointer-events:none;padding:28px 32px;border:2px solid #a5e7ff;border-radius:14px;background:linear-gradient(145deg,#274867f0,#12243bf0);box-shadow:0 16px 50px #0009;text-align:center;max-width:min(92%,420px)}
@@ -24,25 +32,17 @@ button:hover{filter:brightness(1.12)}
 #hud.awaitingPointerLock>#crosshair{visibility:hidden}
 .panel{width:min(92%,470px);padding:27px;border:2px solid #a5e7ff;border-radius:15px;background:linear-gradient(145deg,#274867,#12243b);box-shadow:0 20px 70px #0008;text-align:center}
 h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
-#menu .menuMark{font-size:22px;opacity:.75;letter-spacing:6px;margin-bottom:2px}
-#menu .blockworld-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 4px;margin:4px 0 6px;line-height:1;font-size:0;text-shadow:none;transform:scale(.72);transform-origin:center}
-#menu .bw-char{display:inline-flex;align-items:center;justify-content:center;width:28px;height:32px;font-size:21px;font-family:Arial Black,sans-serif;font-weight:900;line-height:1;color:#e8f4ff;border:2px solid #1e3345;border-radius:4px;box-shadow:2px 2px 0 #0a1520;background:#355470}
-#menu .bw-b{background:#3d6a52;color:#d4ffe0}
-#menu .bw-l1{background:#3d5868}
-#menu .bw-char.bw-block-o{width:28px;height:28px;padding:0;font-size:0;color:transparent;border:2px solid #ffffff80;border-radius:1px;box-sizing:border-box;position:relative}
-#menu .bw-o1{background:#67bd43;box-shadow:2px 3px 0 #3a6e28,inset 3px 3px 0 #8ad85c88,inset -3px -3px 0 #4a963066}
-#menu .bw-o1::after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#7ed456 0 38%,transparent 38%),linear-gradient(225deg,#528a38 0 42%,transparent 42%)}
-#menu .bw-c{background:#445a6a}
-#menu .bw-k{background:#4a5260}
-#menu .bw-w{width:32px;background:#3f5a50;color:#dcefe8}
-#menu .bw-o2{background:#80512f;box-shadow:2px 3px 0 #4a3018,inset 3px 3px 0 #9a684888,inset -3px -3px 0 #5c3d2266}
-#menu .bw-o2::after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#9a6848 0 38%,transparent 38%),linear-gradient(225deg,#5c3d22 0 42%,transparent 42%)}
-#menu .bw-r{background:#4a6070}
-#menu .bw-l2{background:#3a6648;color:#d8ffe8}
-#menu .bw-d1{background:#3f4870;color:#e4e8ff}
-#menu .bw-gap{width:6px;height:26px}
-#menu .bw-3{background:#2f5868;color:#c8eeff}
-#menu .bw-d2{background:#3a4454}
+@keyframes blockworldTitlePulse{
+ 0%,100%{transform:rotate(-1.2deg) scale(1)}
+ 33%{transform:rotate(1.4deg) scale(1.03)}
+ 66%{transform:rotate(-.6deg) scale(1.01)}
+}
+#menu .blockworld-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:.22em;row-gap:2px;margin:2px 0 8px;padding:4px 6px 8px;font-family:Arial Black,"Arial Black",Gadget,sans-serif;font-size:clamp(22px,6.5vw,34px);font-weight:900;line-height:1.25;letter-spacing:.02em;text-transform:uppercase;text-shadow:none;color:inherit;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;opacity:0;animation:menuTitleIn 1.5s ease-out .7s both,blockworldTitlePulse 5s ease-in-out 2.4s infinite}
+#menu .blockworld-title .bw-name{display:inline-block;color:#ffeb3b;-webkit-text-stroke:1.5px #5c2e0a;text-shadow:0 2px 0 #c2410c,0 4px 0 #7c2d12,0 5px 0 #0a1520,0 0 20px #9cff8b99}
+#menu .blockworld-title .bw-3d-wrap{display:inline-flex;align-items:center;gap:18px;margin-left:.12em}
+#menu .blockworld-title .titleMarkArt{width:50px;height:50px;flex-shrink:0;image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(0 3px 0 #0a1520aa)}
+#menu .blockworld-title .titleMarkArt:first-of-type{margin-right:10px}
+#menu .blockworld-title .bw-3d{display:inline-block;font-size:1.06em;letter-spacing:.05em;color:#7dd3fc;-webkit-text-stroke:1.5px #0c4a6e;text-shadow:0 2px 0 #0369a1,0 4px 0 #0c4a6e,0 5px 0 #0a1520,0 0 18px #5eead488}
 .sub{color:#d3eaff;margin:8px 0 22px}
 #gameModePick{margin:0 0 14px;text-align:left}
 #gameModePick .gameModeTitle{font-size:10px;letter-spacing:1px;color:#a8d9ff;margin-bottom:8px;text-align:center}
@@ -51,7 +51,20 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 .gameModeChoices button.selected{border-color:#9cff8b;background:#35536b}
 .gameModeChoices button .modeHint{display:block;font-size:10px;font-weight:normal;color:#b8cfe8;margin-top:3px}
 .instructions{font-size:12px;line-height:1.9;color:#d7eaff;margin-top:17px}
-.brand{font-size:11px;letter-spacing:3px;color:#a8c8e5;margin-top:18px}
+.brandLogoWrap{position:relative;display:inline-block;width:224px;height:224px;margin-top:20px}
+.brandLogoOrbit{position:absolute;inset:0;z-index:1;pointer-events:none}
+.brandOrbArt{position:absolute;left:50%;top:50%;margin-top:-4px;margin-left:0;transform-origin:0 50%;transform:rotate(var(--a)) translate(var(--r,78px)) rotate(var(--tilt,0deg));image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(1px 1px 0 #0a152055);pointer-events:none}
+.brandOrbStick{width:26px;height:8px}
+.brandOrbStick-s{width:20px;height:7px;margin-top:-3px}
+.brandOrbStick-l{width:32px;height:9px;margin-top:-5px}
+.brandLogo{position:absolute;left:50%;top:50%;z-index:2;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:156px;height:156px;margin:0;padding:11px 10px 10px;box-sizing:border-box;border:2px solid #ffffff40;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 28%,#264f78 0%,#132a45 42%,#0c1a2e 100%);box-shadow:0 5px 0 #081018,0 0 26px #9cff8b1f,inset 0 0 0 3px #2d5a3d88,inset 0 1px 0 #ffffff22}
+.brandLogoMark{width:52px;height:32px;flex-shrink:0;filter:drop-shadow(0 2px 1px #0a1520aa)}
+.brandLogoStack{display:flex;flex-direction:column;align-items:center;line-height:1}
+.brandLogoWordmark{font-size:10px;font-weight:700;letter-spacing:.04em;text-align:center;line-height:1.35}
+.brandLogoWordmark .br-row{display:block}
+.brandLogoWordmark .br-letter{color:var(--c);-webkit-text-stroke:1px #0a1520;text-shadow:0 2px 0 #0a1520}
+.brandLogoWordmark .br-games{display:block;margin-top:2px;color:#f0f8ff;-webkit-text-stroke:1px #243b55;text-shadow:0 2px 0 #0a1520,0 0 12px #a8d9ff55}
+.brandLogoSub{margin-top:3px;width:100%;box-sizing:border-box;padding-left:.42em;font-size:8px;font-weight:700;letter-spacing:.28em;text-align:center;text-transform:uppercase;color:#8ec5f0;opacity:.95}
 #hud{display:none;position:fixed;inset:0;pointer-events:none}
 #topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .badge{background:#10263ddc;border:1px solid #ffffff55;border-radius:8px;padding:9px 12px;font-size:12px}
@@ -62,7 +75,8 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 3px #000}
 #crosshair:before{width:2px;height:20px;left:9px}
 #crosshair:after{width:20px;height:2px;top:9px}
- #help{position:absolute;left:12px;bottom:178px;padding:10px 12px;background:#10263ddc;border-radius:7px;font-size:11px;line-height:1.8;color:#e0edff}
+ #help{position:absolute;left:10px;bottom:168px;max-width:178px;padding:4px 6px;background:#10263ddc;border-radius:5px;font-size:7px;line-height:1.28;color:#e0edff;border:1px solid #ffffff33}
+ #help b{font-size:7px;letter-spacing:.04em}
 #weatherForecast{position:absolute;left:12px;bottom:12px;padding:10px 12px;background:#10263ddc;border:1px solid #ffffff55;border-radius:7px;font-size:11px;line-height:1.45;color:#e0edff;min-width:124px}
 #weatherForecast .wfTitle{font-size:9px;letter-spacing:1px;color:#a8d9ff;margin-bottom:2px}
 #weatherForecast .wfRow{font-weight:bold;color:#fff}
@@ -126,17 +140,28 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #windowFrameOptions .frameTitle{margin:0 0 10px;color:#9cff8b;font-size:13px}
 #windowFrameChoices{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
 #numberBlockChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#numberBlockChoices .framePreview{font-family:Arial Black,"Arial Black",Gadget,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .frameOption{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;background:#12243b;border:2px solid #6d8497;border-radius:7px;color:#e8f4ff;font-size:10px;cursor:pointer}
 .frameOption.selected{border:3px solid #9cff8b;background:#35536b}
 .framePreview{width:34px;height:34px;border:2px solid #ffffff80;border-radius:2px;box-sizing:border-box;background:linear-gradient(145deg,rgba(210,238,252,.25),rgba(158,212,245,.35))}
 @media(max-width:540px){
  #blockOptions,#specialBlockOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
  h1{font-size:30px}
- #menu .blockworld-title{transform:scale(.64);transform-origin:center}
- #menu .menuMark{font-size:18px}
+ #menu .blockworld-title{font-size:clamp(18px,6vw,28px)}
+ #menu .blockworld-title .bw-3d-wrap{gap:14px}
+ #menu .blockworld-title .titleMarkArt{width:42px;height:42px}
+ #menu .blockworld-title .titleMarkArt:first-of-type{margin-right:8px}
+ .brandLogoWrap{width:198px;height:198px}
+ .brandLogo{width:142px;height:142px;padding:9px 8px}
+ .brandOrbStick{width:22px;height:7px}
+ .brandOrbStick-s{width:18px;height:6px;margin-top:-3px}
+ .brandOrbStick-l{width:28px;height:8px;margin-top:-4px}
+ .brandOrbArt{margin-top:-3px;--r:71px}
+ .brandLogoWordmark{font-size:10px}
+ .brandLogoMark{width:46px;height:28px}
  .slot{width:42px;height:50px}
  .swatch{width:22px;height:22px}
- #help{font-size:10px;bottom:162px;padding:7px}
+ #help{font-size:6px;bottom:152px;padding:3px 5px;max-width:150px;line-height:1.22}
 #weatherForecast{font-size:10px;min-width:110px}
  #topbuttons button{padding:8px 6px;font-size:10px}
  .badge{padding:8px;font-size:10px}
@@ -150,21 +175,13 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 
 <div id="menu">
  <div class="panel">
-  <div class="menuMark" aria-hidden="true">🧱 ⛏️ 🌎</div>
-  <h1 class="blockworld-title" aria-label="Blockworld 3D">
-   <span class="bw-char bw-b">B</span>
-   <span class="bw-char bw-l1">L</span>
-   <span class="bw-char bw-block-o bw-o1" aria-hidden="true" title="grass"></span>
-   <span class="bw-char bw-c">C</span>
-   <span class="bw-char bw-k">K</span>
-   <span class="bw-char bw-w">W</span>
-   <span class="bw-char bw-block-o bw-o2" aria-hidden="true" title="dirt"></span>
-   <span class="bw-char bw-r">R</span>
-   <span class="bw-char bw-l2">L</span>
-   <span class="bw-char bw-d1">D</span>
-   <span class="bw-gap" aria-hidden="true"></span>
-   <span class="bw-char bw-3">3</span>
-   <span class="bw-char bw-d2">D</span>
+  <h1 class="blockworld-title">
+   <span class="bw-name">Blockworld</span>
+   <span class="bw-3d-wrap" aria-hidden="true">
+    <svg class="titleMarkArt" viewBox="0 0 24 24" shape-rendering="crispEdges"><rect x="1" y="9" width="22" height="14" fill="#6b4423"/><rect x="1" y="9" width="22" height="3" fill="#5a381c"/><rect x="1" y="15" width="22" height="2" fill="#5a381c"/><rect x="11" y="9" width="2" height="14" fill="#4f3018" opacity=".45"/><rect x="1" y="1" width="22" height="8" fill="#58b935"/><rect x="1" y="1" width="9" height="4" fill="#7edc5a"/><rect x="14" y="4" width="9" height="4" fill="#3f9428"/><rect x="1" y="1" width="22" height="8" fill="none" stroke="#1e3345" stroke-width="1"/><rect x="1" y="1" width="22" height="22" fill="none" stroke="#0a1520" stroke-width="1"/></svg>
+    <span class="bw-3d">3D</span>
+    <svg class="titleMarkArt" viewBox="0 0 24 24" shape-rendering="crispEdges"><rect x="10" y="14" width="4" height="9" fill="#7a4f28"/><rect x="11" y="15" width="2" height="7" fill="#9a6848"/><rect x="9" y="13" width="6" height="2" fill="#5c3a1e"/><rect x="4" y="3" width="4" height="3" fill="#8a939c"/><rect x="8" y="2" width="5" height="3" fill="#b8c2cc"/><rect x="13" y="3" width="4" height="3" fill="#8a939c"/><rect x="16" y="4" width="4" height="3" fill="#6d7580"/><rect x="6" y="5" width="3" height="3" fill="#9aa3ad"/><rect x="3" y="6" width="3" height="4" fill="#7a828c"/><rect x="18" y="5" width="3" height="4" fill="#6d7580"/><rect x="11" y="7" width="3" height="3" fill="#cdd5df"/><rect x="9" y="8" width="2" height="3" fill="#8a939c"/><rect x="13" y="9" width="2" height="3" fill="#7a828c"/><rect x="11" y="10" width="2" height="4" fill="#6b4423"/></svg>
+   </span>
   </h1>
   <div class="sub">INFINITE-STYLE MOUNTAIN WORLD</div>
   <div id="gameModePick">
@@ -194,7 +211,112 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
    <b>Hold B</b> Binoculars &nbsp; <b>+ / −</b> Zoom<br>
    <b>ESC</b> Pause
   </div>
-  <div class="brand">A RAINBOW GAMES PRODUCTION</div>
+  <div class="brandLogoWrap">
+   <div class="brandLogoOrbit" aria-hidden="true">
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:0.0deg;--tilt:-62deg;--r:78px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:7.5deg;--tilt:-48deg;--r:78px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:15.0deg;--tilt:-35deg;--r:78px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:22.5deg;--tilt:-22deg;--r:78px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:30.0deg;--tilt:-8deg;--r:78px" viewBox="-4 0 28 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="24" height="2" fill="#67bd43"/><rect x="1" y="1" width="18" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:37.5deg;--tilt:8deg;--r:78px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:45.0deg;--tilt:18deg;--r:78px" viewBox="-4 0 24 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="20" height="2" fill="#67bd43"/><rect x="1" y="1" width="14" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:52.5deg;--tilt:32deg;--r:78px" viewBox="-4 0 21 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="17" height="2" fill="#67bd43"/><rect x="1" y="1" width="11" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:60.0deg;--tilt:45deg;--r:78px" viewBox="-4 0 27 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="23" height="2" fill="#67bd43"/><rect x="1" y="1" width="17" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:67.5deg;--tilt:58deg;--r:78px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:75.0deg;--tilt:-70deg;--r:78px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:82.5deg;--tilt:12deg;--r:78px" viewBox="-4 0 25 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="21" height="2" fill="#67bd43"/><rect x="1" y="1" width="15" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:90.0deg;--tilt:25deg;--r:78px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:97.5deg;--tilt:-40deg;--r:78px" viewBox="-4 0 29 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="25" height="2" fill="#67bd43"/><rect x="1" y="1" width="19" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:105.0deg;--tilt:52deg;--r:78px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:112.5deg;--tilt:-15deg;--r:78px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:120.0deg;--tilt:38deg;--r:78px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:127.5deg;--tilt:-55deg;--r:78px" viewBox="-4 0 21 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="17" height="2" fill="#67bd43"/><rect x="1" y="1" width="11" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:135.0deg;--tilt:22deg;--r:78px" viewBox="-4 0 24 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="20" height="2" fill="#67bd43"/><rect x="1" y="1" width="14" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:142.5deg;--tilt:65deg;--r:78px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:150.0deg;--tilt:-28deg;--r:78px" viewBox="-4 0 27 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="23" height="2" fill="#67bd43"/><rect x="1" y="1" width="17" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:157.5deg;--tilt:42deg;--r:78px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:165.0deg;--tilt:-50deg;--r:78px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:172.5deg;--tilt:15deg;--r:78px" viewBox="-4 0 28 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="24" height="2" fill="#67bd43"/><rect x="1" y="1" width="18" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:180.0deg;--tilt:55deg;--r:78px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:187.5deg;--tilt:-33deg;--r:78px" viewBox="-4 0 25 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="21" height="2" fill="#67bd43"/><rect x="1" y="1" width="15" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:195.0deg;--tilt:48deg;--r:78px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:202.5deg;--tilt:-18deg;--r:78px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:210.0deg;--tilt:60deg;--r:78px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:217.5deg;--tilt:-45deg;--r:78px" viewBox="-4 0 24 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="20" height="2" fill="#67bd43"/><rect x="1" y="1" width="14" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:225.0deg;--tilt:20deg;--r:78px" viewBox="-4 0 21 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="17" height="2" fill="#67bd43"/><rect x="1" y="1" width="11" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:232.5deg;--tilt:70deg;--r:78px" viewBox="-4 0 27 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="23" height="2" fill="#67bd43"/><rect x="1" y="1" width="17" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:240.0deg;--tilt:-12deg;--r:78px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:247.5deg;--tilt:35deg;--r:78px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:255.0deg;--tilt:-58deg;--r:78px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:262.5deg;--tilt:28deg;--r:78px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:270.0deg;--tilt:-42deg;--r:78px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:277.5deg;--tilt:10deg;--r:78px" viewBox="-4 0 28 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="24" height="2" fill="#67bd43"/><rect x="1" y="1" width="18" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:285.0deg;--tilt:50deg;--r:78px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:292.5deg;--tilt:-25deg;--r:78px" viewBox="-4 0 25 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="21" height="2" fill="#67bd43"/><rect x="1" y="1" width="15" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:300.0deg;--tilt:62deg;--r:78px" viewBox="-4 0 21 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="17" height="2" fill="#67bd43"/><rect x="1" y="1" width="11" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:307.5deg;--tilt:-38deg;--r:78px" viewBox="-4 0 24 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="20" height="2" fill="#67bd43"/><rect x="1" y="1" width="14" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:315.0deg;--tilt:15deg;--r:78px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:322.5deg;--tilt:45deg;--r:78px" viewBox="-4 0 27 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="23" height="2" fill="#67bd43"/><rect x="1" y="1" width="17" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:330.0deg;--tilt:-52deg;--r:78px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:337.5deg;--tilt:30deg;--r:78px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:345.0deg;--tilt:-20deg;--r:78px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:352.5deg;--tilt:55deg;--r:78px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:3.75deg;--tilt:19deg;--r:77px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:18.75deg;--tilt:69deg;--r:77px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:33.75deg;--tilt:-1deg;--r:77px" viewBox="-4 0 17 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="13" height="2" fill="#67bd43"/><rect x="1" y="1" width="7" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:48.75deg;--tilt:-29deg;--r:77px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:63.75deg;--tilt:-28deg;--r:77px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:78.75deg;--tilt:-44deg;--r:77px" viewBox="-4 0 25 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="21" height="2" fill="#67bd43"/><rect x="1" y="1" width="15" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:93.75deg;--tilt:52deg;--r:77px" viewBox="-4 0 16 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="12" height="2" fill="#67bd43"/><rect x="1" y="1" width="6" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:108.75deg;--tilt:53deg;--r:77px" viewBox="-4 0 21 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="17" height="2" fill="#67bd43"/><rect x="1" y="1" width="11" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:123.75deg;--tilt:2deg;--r:77px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:138.75deg;--tilt:-22deg;--r:77px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:153.75deg;--tilt:-31deg;--r:77px" viewBox="-4 0 27 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="23" height="2" fill="#67bd43"/><rect x="1" y="1" width="17" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:168.75deg;--tilt:-34deg;--r:77px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:183.75deg;--tilt:57deg;--r:77px" viewBox="-4 0 17 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="13" height="2" fill="#67bd43"/><rect x="1" y="1" width="7" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:198.75deg;--tilt:46deg;--r:77px" viewBox="-4 0 24 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="20" height="2" fill="#67bd43"/><rect x="1" y="1" width="14" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:213.75deg;--tilt:15deg;--r:77px" viewBox="-4 0 19 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="15" height="2" fill="#67bd43"/><rect x="1" y="1" width="9" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:228.75deg;--tilt:21deg;--r:77px" viewBox="-4 0 22 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="18" height="2" fill="#67bd43"/><rect x="1" y="1" width="12" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:243.75deg;--tilt:-38deg;--r:77px" viewBox="-4 0 16 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="12" height="2" fill="#67bd43"/><rect x="1" y="1" width="6" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:258.75deg;--tilt:-27deg;--r:77px" viewBox="-4 0 25 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="21" height="2" fill="#67bd43"/><rect x="1" y="1" width="15" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:273.75deg;--tilt:32deg;--r:77px" viewBox="-4 0 18 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="14" height="2" fill="#67bd43"/><rect x="1" y="1" width="8" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:288.75deg;--tilt:41deg;--r:77px" viewBox="-4 0 21 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="17" height="2" fill="#67bd43"/><rect x="1" y="1" width="11" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-l" style="--a:303.75deg;--tilt:42deg;--r:77px" viewBox="-4 0 26 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="22" height="2" fill="#67bd43"/><rect x="1" y="1" width="16" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:318.75deg;--tilt:-37deg;--r:77px" viewBox="-4 0 17 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="13" height="2" fill="#67bd43"/><rect x="1" y="1" width="7" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick" style="--a:333.75deg;--tilt:-35deg;--r:77px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
+    <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:348.75deg;--tilt:19deg;--r:77px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+   </div>
+   <div class="brandLogo" aria-label="Rainbow Games production">
+   <svg class="brandLogoMark" viewBox="0 0 44 26" aria-hidden="true">
+    <defs>
+     <linearGradient id="brandRgSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff08"/>
+      <stop offset="100%" stop-color="#ffffff00"/>
+     </linearGradient>
+    </defs>
+    <rect width="44" height="26" fill="url(#brandRgSky)"/>
+    <g fill="none" stroke-linecap="round">
+     <path d="M 3 21 A 19 19 0 0 1 41 21" stroke="#E40303" stroke-width="2.35"/>
+     <path d="M 5.35 21 A 16.65 16.65 0 0 1 38.65 21" stroke="#FF7F00" stroke-width="2.35"/>
+     <path d="M 7.7 21 A 14.3 14.3 0 0 1 36.3 21" stroke="#FFED00" stroke-width="2.35"/>
+     <path d="M 10.05 21 A 11.95 11.95 0 0 1 33.95 21" stroke="#008018" stroke-width="2.35"/>
+     <path d="M 12.4 21 A 9.6 9.6 0 0 1 31.6 21" stroke="#0044FF" stroke-width="2.35"/>
+     <path d="M 14.75 21 A 7.25 7.25 0 0 1 29.25 21" stroke="#732982" stroke-width="2.35"/>
+     <path d="M 17.1 21 A 4.9 4.9 0 0 1 26.9 21" stroke="#8B00FF" stroke-width="2.35"/>
+    </g>
+    <ellipse cx="14" cy="22.5" rx="5" ry="2" fill="#ffffff18"/>
+    <ellipse cx="24" cy="23" rx="7" ry="2.2" fill="#ffffff22"/>
+    <ellipse cx="32" cy="22.5" rx="4.5" ry="1.8" fill="#ffffff15"/>
+   </svg>
+   <div class="brandLogoStack">
+    <div class="brandLogoWordmark">
+     <span class="br-row"><span class="br-letter" style="--c:#ff6b6b">R</span><span class="br-letter" style="--c:#ff9f43">A</span><span class="br-letter" style="--c:#ffd93d">I</span><span class="br-letter" style="--c:#6bcb77">N</span><span class="br-letter" style="--c:#4d96ff">B</span><span class="br-letter" style="--c:#9b59b6">O</span><span class="br-letter" style="--c:#e056fd">W</span></span>
+     <span class="br-games">GAMES</span>
+    </div>
+    <div class="brandLogoSub">production</div>
+   </div>
+   </div>
+  </div>
  </div>
 </div>
 
@@ -206,10 +328,9 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 </div>
 
 <div id="worldLoading" aria-live="polite" aria-busy="true">
- <div class="loadingPanel">
-  <h2 id="worldLoadingTitle">MAKING WORLD…</h2>
-  <p class="loadingHint" id="worldLoadingHint">Generating terrain — this may take a moment</p>
-  <div id="worldLoadingBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="worldLoadingTitle">
+ <div class="loadingStack">
+  <h2 id="worldLoadingTitle">Loading</h2>
+  <div id="worldLoadingBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading">
    <div id="worldLoadingBarFill"></div>
   </div>
  </div>
@@ -1189,7 +1310,7 @@ function makeTntSideTexture(){
  ctx.fillRect(0,0,size,band);
  ctx.fillRect(0,size-band,size,band);
  ctx.fillStyle="#2e2e2e";
- ctx.font='bold 44px Arial,Helvetica,sans-serif';
+ ctx.font='700 44px Silkscreen,monospace';
  ctx.textAlign="center";
  ctx.textBaseline="middle";
  ctx.fillText("TNT",size/2,size/2);
@@ -1304,7 +1425,8 @@ function makeNumberBlockTexture(digit){
  ctx.lineWidth=4;
  ctx.strokeRect(3,3,58,58);
  ctx.fillStyle="#142a44";
- ctx.font="bold 46px Arial Black,Helvetica,sans-serif";
+ ctx.imageSmoothingEnabled=true;
+ ctx.font='900 46px Arial Black, Gadget, sans-serif';
  ctx.textAlign="center";
  ctx.textBaseline="middle";
  ctx.fillText(String(digit),32,34);
@@ -1555,6 +1677,7 @@ let worldSeed=37219;
 let lastChunkX=Infinity,lastChunkZ=Infinity;
 let pendingChunks=[];
 let queuedChunks=new Set();
+let worldBootstrapActive=false;
 const pendingNeighborRebuilds=new Set();
 let lastWorldInfoAt=0;
 let animateFrame=0;
@@ -4806,7 +4929,7 @@ function advanceChunkBuild(budgetMs,meshTypesPerFrame=CHUNK_MESH_TYPES_PER_FRAME
     terrainBatch=true;
    }
 
-   let slice=TERRAIN_COLUMNS_PER_SLICE;
+   let slice=worldBootstrapActive?16:TERRAIN_COLUMNS_PER_SLICE;
 
    while(slice-- >0&&job.lz<CHUNK){
     const x=job.minX+job.lx;
@@ -4837,18 +4960,21 @@ function advanceChunkBuild(budgetMs,meshTypesPerFrame=CHUNK_MESH_TYPES_PER_FRAME
    if(job.phase==="trees"){
    plantChunkTrees(job.cx,job.cz);
    job.phase="sideCaves";
-   return;
+   if(!worldBootstrapActive)return;
+   continue;
   }else if(job.phase==="sideCaves"){
    plantChunkSideCaves(job.cx,job.cz);
    job.phase="edits";
-   return;
+   if(!worldBootstrapActive)return;
+   continue;
   }else if(job.phase==="edits"){
    applyChunkEdits(job.cx,job.cz);
    job.phase="rebuild";
    job.rebuildTypeIdx=0;
    job.rebuildBuckets=null;
    job.rebuildTypeKeys=null;
-   return;
+   if(!worldBootstrapActive)return;
+   continue;
   }else if(job.phase==="rebuild"){
    if(!job.rebuildBuckets){
     job.rebuildBuckets=bucketBlocksForChunk(chunk);
@@ -5347,7 +5473,7 @@ function ensureMinimapNorthLayer(){
  nctx.fillStyle="#ffffff";
  nctx.strokeStyle="#10263dcc";
  nctx.lineWidth=1;
- nctx.font="bold 9px Arial,sans-serif";
+ nctx.font="700 9px Silkscreen,monospace";
  nctx.textAlign="center";
  nctx.textBaseline="middle";
  const edge=MINIMAP_SIZE-7;
@@ -5864,7 +5990,7 @@ function drawMinimapCompassLabels(ctx,pixelSize,blockPx){
  ctx.fillStyle="#ffffff";
  ctx.strokeStyle="#10263dcc";
  ctx.lineWidth=Math.max(1,blockPx*.6);
- ctx.font=`bold ${labelSize}px Arial,sans-serif`;
+ ctx.font=`700 ${labelSize}px Silkscreen,monospace`;
  ctx.textAlign="center";
  ctx.textBaseline="middle";
  const labels=[
@@ -6462,7 +6588,7 @@ function worldBootstrapPending(){
  );
 }
 
-function pumpWorldBootstrapSlice(sliceMs=48){
+function pumpWorldBootstrapSlice(sliceMs=120){
  const deadline=performance.now()+sliceMs;
 
  while(performance.now()<deadline){
@@ -6470,22 +6596,22 @@ function pumpWorldBootstrapSlice(sliceMs=48){
 
   if(activeChunkJob||pendingChunks.length){
    advanceChunkBuild(
-    Math.max(4,deadline-performance.now()),
-    128
+    Math.max(12,deadline-performance.now()),
+    256
    );
   }
 
   if(activeMeshRebuildJob){
    advanceMeshRebuildJob(
-    128,
-    Math.max(4,deadline-performance.now())
+    256,
+    Math.max(12,deadline-performance.now())
    );
   }else if(pendingNeighborRebuilds.size){
    drainOneNeighborRebuild();
    if(activeMeshRebuildJob){
     advanceMeshRebuildJob(
-     128,
-     Math.max(4,deadline-performance.now())
+     256,
+     Math.max(12,deadline-performance.now())
     );
    }
   }
@@ -6518,52 +6644,63 @@ function updateWorldLoadingProgressMinimap(){
  setWorldLoadingBarFill(WORLD_LOAD_CHUNK_SHARE+tail*minimapBuildFraction());
 }
 
-async function completeWorldBootstrap(phaseLabel){
- lastChunkX=Infinity;
- lastChunkZ=Infinity;
- updateStreaming(true);
-
- const targetChunks=(LOAD_RADIUS*2+1)*(LOAD_RADIUS*2+1);
-
- while(worldBootstrapPending()){
-  pumpWorldBootstrapSlice();
-  updateWorldLoadingProgressChunks(chunks.size,targetChunks);
-  await new Promise(r=>requestAnimationFrame(r));
- }
-
- invalidateSunOcclusionCache();
- bumpChunkMeshes();
-
+function startMinimapBootstrap(){
  const view=minimapViewCoords();
  const px=Math.floor(view.x);
  const pz=Math.floor(view.z);
  startMinimapBuild(px,pz);
 
- while(minimapBuild){
+ const pumpMinimap=()=>{
+  if(!minimapBuild){
+   syncMinimapTerrainBitmap();
+   minimapLastWorldRev=minimapWorldRev;
+   minimapLastChunkCount=chunks.size;
+   minimapLastPx=Math.floor(player.x);
+   minimapLastPz=Math.floor(player.z);
+   minimapViewX=player.x;
+   minimapViewZ=player.z;
+   paintMinimapOverlay();
+   updateMinimap(true);
+   return;
+  }
+
   const sliceStart=performance.now();
-  while(minimapBuild&&performance.now()-sliceStart<48){
+  while(minimapBuild&&performance.now()-sliceStart<32){
    tickMinimapBuild();
   }
-  updateWorldLoadingProgressMinimap();
-  await new Promise(r=>requestAnimationFrame(r));
- }
 
- syncMinimapTerrainBitmap();
- setWorldLoadingBarFill(1);
- minimapLastWorldRev=minimapWorldRev;
- minimapLastChunkCount=chunks.size;
- minimapLastPx=Math.floor(player.x);
- minimapLastPz=Math.floor(player.z);
- minimapViewX=player.x;
- minimapViewZ=player.z;
- paintMinimapOverlay();
+  requestAnimationFrame(pumpMinimap);
+ };
+
+ requestAnimationFrame(pumpMinimap);
 }
 
-function showWorldLoading(title,hint){
- $("worldLoadingTitle").textContent=title;
- $("worldLoadingHint").textContent=
-  hint||
-  "Generating terrain — this may take a moment";
+async function completeWorldBootstrap(){
+ worldBootstrapActive=true;
+
+ try{
+  lastChunkX=Infinity;
+  lastChunkZ=Infinity;
+  updateStreaming(true);
+
+  const targetChunks=(LOAD_RADIUS*2+1)*(LOAD_RADIUS*2+1);
+
+  while(worldBootstrapPending()){
+   pumpWorldBootstrapSlice();
+   updateWorldLoadingProgressChunks(chunks.size,targetChunks);
+   await new Promise(r=>requestAnimationFrame(r));
+  }
+
+  invalidateSunOcclusionCache();
+  bumpChunkMeshes();
+  setWorldLoadingBarFill(1);
+ }finally{
+  worldBootstrapActive=false;
+ }
+}
+
+function showWorldLoading(){
+ $("worldLoadingTitle").textContent="Loading";
  setWorldLoadingBarFill(0);
  $("worldLoading").style.display="flex";
  $("play").disabled=true;
@@ -6575,17 +6712,18 @@ function hideWorldLoading(){
  updateSaveButtons();
 }
 
-async function runWorldBootstrap(title,hint,work,phaseLabel){
- showWorldLoading(title,hint);
+async function runWorldBootstrap(work){
+ showWorldLoading();
  let ok=false;
 
  try{
   ok=!!(await work());
   if(!ok)return false;
 
-  await completeWorldBootstrap(phaseLabel||title);
+  await completeWorldBootstrap();
 
   enterWorld();
+  startMinimapBootstrap();
   return true;
  }finally{
   hideWorldLoading();
@@ -6674,24 +6812,14 @@ $("lockdoorCodeInput").addEventListener("keydown",e=>{
 });
 
 $("play").onclick=()=>{
- runWorldBootstrap(
-  "MAKING WORLD…",
-  "Preparing terrain — this can take a little while",
-  ()=>{
-   generateWorld();
-   return true;
-  },
-  "Making world"
- );
+ runWorldBootstrap(()=>{
+  generateWorld();
+  return true;
+ });
 };
 
 $("load").onclick=async ()=>{
- const ok=await runWorldBootstrap(
-  "LOADING WORLD…",
-  "Reading your save file",
-  loadWorld,
-  "Loading world"
- );
+ const ok=await runWorldBootstrap(loadWorld);
  if(ok)toast("Mountain world loaded!");
 };
 $("save").onclick=saveWorld;
@@ -10223,6 +10351,7 @@ scene.add(lightningLight);
 let weatherAudioContext=null;
 let rainAmbience=null;
 let snowAmbience=null;
+const sfxGain=1.6;
 
 function createAmbienceLoop(ctx,kind){
  const duration=2.8;
@@ -10299,11 +10428,11 @@ function updateWeatherAmbience(dt,active){
  const rainTarget=
   active&&(weather==="rain"||weather==="thunderstorm")
    ?weather==="thunderstorm"
-    ?.15
-    :.1
+    ?.08
+    :.05
    :0;
 
- const snowTarget=active&&weather==="snow"?.14:0;
+ const snowTarget=active&&weather==="snow"?.07:0;
 
  const fade=Math.min(1,dt*3);
 
@@ -10372,7 +10501,7 @@ function playMinePop(blockType){
    glass:.14,
    wet:.11
   };
-  const peak=(peakByGroup[group]||.17)*3.5;
+  const peak=(peakByGroup[group]||.17)*3.5*sfxGain;
 
   const samples=Math.floor(ctx.sampleRate*dur);
   const attackSamples=Math.floor(ctx.sampleRate*.014);
@@ -10520,7 +10649,7 @@ function playFootstep(blockType,footSide=1,intensity=1){
   heel.frequency.exponentialRampToValueAtTime(heelHz*.58,t+.06);
 
   const heelGain=ctx.createGain();
-  const heelPeak=.11*intensity*(group==="stone"||group==="glass"?1.05:1);
+  const heelPeak=.11*intensity*sfxGain*(group==="stone"||group==="glass"?1.05:1);
   heelGain.gain.setValueAtTime(.0001,t);
   heelGain.gain.linearRampToValueAtTime(heelPeak,t+.003);
   heelGain.gain.exponentialRampToValueAtTime(.0001,t+.11);
@@ -10546,7 +10675,7 @@ function playFootstep(blockType,footSide=1,intensity=1){
   thudFilter.Q.value=.7;
 
   const thudGain=ctx.createGain();
-  const thudPeak=.075*intensity*tone.thudMix*1.35;
+  const thudPeak=.075*intensity*tone.thudMix*1.35*sfxGain;
   thudGain.gain.setValueAtTime(thudPeak,t);
   thudGain.gain.exponentialRampToValueAtTime(.0001,t+.07);
 
@@ -10566,7 +10695,7 @@ function playFootstep(blockType,footSide=1,intensity=1){
    scuffFilter.Q.value=.55;
 
    const scuffGain=ctx.createGain();
-   const scuffPeak=.03*intensity*tone.scuffMix;
+   const scuffPeak=.03*intensity*tone.scuffMix*sfxGain;
    scuffGain.gain.setValueAtTime(.0001,t+.014);
    scuffGain.gain.linearRampToValueAtTime(scuffPeak,t+.024);
    scuffGain.gain.exponentialRampToValueAtTime(.0001,t+.07);
@@ -10594,7 +10723,7 @@ function playPlacePop(blockType){
 
   const toneGain=ctx.createGain();
   toneGain.gain.setValueAtTime(.0001,t);
-  toneGain.gain.exponentialRampToValueAtTime(.2,t+.006);
+  toneGain.gain.exponentialRampToValueAtTime(.2*sfxGain,t+.006);
   toneGain.gain.exponentialRampToValueAtTime(.0001,t+.1);
 
   const shimmer=ctx.createOscillator();
@@ -10604,7 +10733,7 @@ function playPlacePop(blockType){
 
   const shimmerGain=ctx.createGain();
   shimmerGain.gain.setValueAtTime(.0001,t);
-  shimmerGain.gain.exponentialRampToValueAtTime(.08,t+.005);
+  shimmerGain.gain.exponentialRampToValueAtTime(.08*sfxGain,t+.005);
   shimmerGain.gain.exponentialRampToValueAtTime(.0001,t+.07);
 
   const filter=ctx.createBiquadFilter();
@@ -10652,14 +10781,14 @@ function playBlockPop(blockType,mode){
   sparkle.frequency.exponentialRampToValueAtTime(base*sparkleEndMul,t+sparkleDecay);
 
   const leadGain=ctx.createGain();
-  const leadPeak=place?(wet?.34:.48):(wet?.18:.24);
+  const leadPeak=(place?(wet?.34:.48):(wet?.18:.24))*sfxGain;
   const leadTail=place?.11:.072;
   leadGain.gain.setValueAtTime(.0001,t);
   leadGain.gain.exponentialRampToValueAtTime(leadPeak,t+.004);
   leadGain.gain.exponentialRampToValueAtTime(.0001,t+leadTail);
 
   const sparkleGain=ctx.createGain();
-  const sparklePeak=place?.22:.12;
+  const sparklePeak=(place?.22:.12)*sfxGain;
   const sparkleTail=place?.09:.058;
   sparkleGain.gain.setValueAtTime(.0001,t);
   sparkleGain.gain.exponentialRampToValueAtTime(sparklePeak,t+.003);
@@ -10686,7 +10815,7 @@ function playBlockPop(blockType,mode){
   clickFilter.frequency.value=wet?1400:(place?2200:1100);
 
   const clickGain=ctx.createGain();
-  const clickPeak=place?.18:.11;
+  const clickPeak=(place?.18:.11)*sfxGain;
   clickGain.gain.setValueAtTime(clickPeak,t);
   clickGain.gain.exponentialRampToValueAtTime(.0001,t+(place?.04:.028));
 
@@ -10764,7 +10893,7 @@ function playExplosionSound(){
   filter.frequency.exponentialRampToValueAtTime(90,t+duration);
 
   const gain=ctx.createGain();
-  gain.gain.setValueAtTime(.55,t);
+  gain.gain.setValueAtTime(.55*sfxGain,t);
   gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
 
   src.connect(filter);
@@ -10777,7 +10906,7 @@ function playExplosionSound(){
   boom.type="sine";
   boom.frequency.setValueAtTime(98,t);
   boom.frequency.exponentialRampToValueAtTime(34,t+.35);
-  boomGain.gain.setValueAtTime(.38,t);
+  boomGain.gain.setValueAtTime(.38*sfxGain,t);
   boomGain.gain.exponentialRampToValueAtTime(.0001,t+.4);
   boom.connect(boomGain);
   boomGain.connect(ctx.destination);
@@ -10815,7 +10944,7 @@ function playThunder(){
 
   const gain=ctx.createGain();
   gain.gain.setValueAtTime(.0001,ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.32,ctx.currentTime+.08);
+  gain.gain.exponentialRampToValueAtTime(.16,ctx.currentTime+.08);
   gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
 
   source.connect(low);
