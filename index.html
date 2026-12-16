@@ -10,7 +10,18 @@ body{margin:0;overflow:hidden;background:#83ceff;font-family:Arial,sans-serif;co
 canvas{display:block}
 button{cursor:pointer;border:0;border-radius:6px;padding:11px 15px;background:#65d65b;color:white;font-weight:bold;font-size:14px;box-shadow:0 4px #348c36}
 button:hover{filter:brightness(1.12)}
-#menu,#pause{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c31a6,#071c31e8)}
+#menu,#pause,#worldLoading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c31a6,#071c31e8)}
+#worldLoading{display:none;z-index:25;background:linear-gradient(#071c31d8,#071c31ee);pointer-events:auto}
+#worldLoading .loadingPanel{width:min(92%,380px);padding:32px 28px;border:2px solid #a5e7ff;border-radius:15px;background:linear-gradient(145deg,#274867,#12243b);box-shadow:0 20px 70px #0009;text-align:center}
+#worldLoading h2{margin:0 0 10px;color:#9cff8b;font-size:26px;letter-spacing:2px}
+#worldLoading .loadingHint{margin:0;font-size:13px;color:#a8d9ff;line-height:1.45}
+#worldLoadingBar{margin:20px 0 0;height:16px;border-radius:8px;background:#0d1a2a;border:1px solid #6d8497;overflow:hidden;box-shadow:inset 0 2px 6px #0006}
+#worldLoadingBarFill{height:100%;width:0%;border-radius:7px;background:linear-gradient(90deg,#4cb842,#9cff8b,#65d65b);box-shadow:0 0 12px #9cff8b66}
+#pointerLockPrompt{display:none;position:fixed;inset:0;z-index:24;align-items:center;justify-content:center;background:#071c3188;cursor:pointer;pointer-events:auto}
+#pointerLockPrompt .pointerLockPanel{pointer-events:none;padding:28px 32px;border:2px solid #a5e7ff;border-radius:14px;background:linear-gradient(145deg,#274867f0,#12243bf0);box-shadow:0 16px 50px #0009;text-align:center;max-width:min(92%,420px)}
+#pointerLockPrompt .pointerLockTitle{margin:0 0 10px;color:#9cff8b;font-size:22px;font-weight:bold;letter-spacing:1px}
+#pointerLockPrompt .pointerLockHint{margin:0;font-size:14px;color:#d3eaff;line-height:1.5}
+#hud.awaitingPointerLock>#crosshair{visibility:hidden}
 .panel{width:min(92%,470px);padding:27px;border:2px solid #a5e7ff;border-radius:15px;background:linear-gradient(145deg,#274867,#12243b);box-shadow:0 20px 70px #0008;text-align:center}
 h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #menu .menuMark{font-size:22px;opacity:.75;letter-spacing:6px;margin-bottom:2px}
@@ -89,12 +100,17 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #pause button{margin:5px}
 #deleteSave,#deleteSavePause{background:#c45a5a;box-shadow:0 4px #7a3333;margin-top:6px}
 #deleteSave:disabled,#deleteSavePause:disabled{background:#73869a;box-shadow:0 4px #435362;opacity:.65;cursor:not-allowed}
-#blockPicker,#specialBlockPicker{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;background:#061626c9;pointer-events:auto}
+#blockPicker,#specialBlockPicker,#lockdoorDialog{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;background:#061626c9;pointer-events:auto}
 #blockPicker .pickerPanel,#specialBlockPicker .pickerPanel{width:min(92%,560px);padding:22px;border:2px solid #a5e7ff;border-radius:14px;background:linear-gradient(145deg,#274867,#12243b);box-shadow:0 20px 70px #0009;text-align:center}
 #blockPicker h2,#specialBlockPicker h2{margin:0 0 8px;color:#9cff8b}
 #blockPicker .pickerHint,#specialBlockPicker .pickerHint{font-size:12px;color:#d3eaff;margin-bottom:16px}
 #blockOptions,#specialBlockOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:18px}
-#specialBlockOptions{grid-template-columns:repeat(3,minmax(0,1fr));max-width:360px;margin-left:auto;margin-right:auto}
+#specialBlockOptions{grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px;margin-left:auto;margin-right:auto}
+#lockdoorDialog .pickerPanel{width:min(92%,360px)}
+#lockdoorCodeInput{width:100%;margin:12px 0 16px;padding:12px;font-size:22px;letter-spacing:6px;text-align:center;border:2px solid #6d8497;border-radius:8px;background:#12243b;color:#fff;font-weight:bold}
+#lockdoorDialogActions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#lockdoorDialogActions button{min-width:110px}
+#lockdoorDialogCancel{background:#73869a;box-shadow:0 4px #435362}
 .blockOption{min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;background:#1c2a3d;border:2px solid #6d8497;border-radius:7px;color:white;font-size:11px;overflow-wrap:anywhere}
 .blockOption.selected{border:3px solid #9cff8b;background:#35536b}
 .blockSwatchWrap{position:relative;width:30px;height:30px;flex-shrink:0}
@@ -106,9 +122,10 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #blockStockName{display:block;font-size:10px;color:#a8d9ff;text-transform:capitalize}
 #hud.minimapFullscreenMode>#blockStockHud{visibility:hidden}
 #blockPicker .closePicker,#specialBlockPicker .closePicker{background:#73869a;box-shadow:0 4px #435362}
-#windowFrameOptions{display:none;margin:0 0 16px;padding:12px 10px 14px;border:2px solid #6d8497;border-radius:10px;background:#1c2a3d}
+#windowFrameOptions,#numberBlockOptions{display:none;margin:0 0 16px;padding:12px 10px 14px;border:2px solid #6d8497;border-radius:10px;background:#1c2a3d}
 #windowFrameOptions .frameTitle{margin:0 0 10px;color:#9cff8b;font-size:13px}
 #windowFrameChoices{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+#numberBlockChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .frameOption{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;background:#12243b;border:2px solid #6d8497;border-radius:7px;color:#e8f4ff;font-size:10px;cursor:pointer}
 .frameOption.selected{border:3px solid #9cff8b;background:#35536b}
 .framePreview{width:34px;height:34px;border:2px solid #ffffff80;border-radius:2px;box-sizing:border-box;background:linear-gradient(145deg,rgba(210,238,252,.25),rgba(158,212,245,.35))}
@@ -173,11 +190,28 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
    <b>MOUSE</b> Look around<br>
    <b>LEFT CLICK</b> Mine<br>
    <b>RIGHT CLICK</b> Place blocks, including in air<br>
-   <b>T</b> Cycle block &nbsp; <b>2</b> Blocks &nbsp; <b>3</b> Torch / window / TNT<br>   <b>F</b> Fly &nbsp; <b>L</b> Light &nbsp; <b>V</b> See your character<br>
+   <b>T</b> Cycle block &nbsp; <b>2</b> Blocks &nbsp; <b>3</b> Special blocks<br>   <b>F</b> Fly &nbsp; <b>L</b> Light &nbsp; <b>V</b> See your character<br>
    <b>Hold B</b> Binoculars &nbsp; <b>+ / −</b> Zoom<br>
    <b>ESC</b> Pause
   </div>
   <div class="brand">A RAINBOW GAMES PRODUCTION</div>
+ </div>
+</div>
+
+<div id="pointerLockPrompt" role="button" tabindex="0" aria-label="Click to lock mouse for game control">
+ <div class="pointerLockPanel">
+  <p class="pointerLockTitle">Click to lock in</p>
+  <p class="pointerLockHint">Your mouse will be hidden and will control the game</p>
+ </div>
+</div>
+
+<div id="worldLoading" aria-live="polite" aria-busy="true">
+ <div class="loadingPanel">
+  <h2 id="worldLoadingTitle">MAKING WORLD…</h2>
+  <p class="loadingHint" id="worldLoadingHint">Generating terrain — this may take a moment</p>
+  <div id="worldLoadingBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="worldLoadingTitle">
+   <div id="worldLoadingBarFill"></div>
+  </div>
  </div>
 </div>
 
@@ -227,7 +261,8 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
   Climbing drains stamina slowly; wheel refills on the ground<br>
   Left click: Mine<br>
   Right click: Build, even in air<br>
-  2: Block menu &nbsp; 3: Torch / window / TNT<br>
+  2: Block menu &nbsp; 3: Special blocks (number, lock door…)<br>
+  Double left-click lock door: enter code to open/close<br>
   F: Flight mode<br>
   V: Steve cam (mouse look, WASD move)<br>
   L: Toggle hand light<br>
@@ -272,13 +307,29 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 <div id="specialBlockPicker">
  <div class="pickerPanel">
   <h2>SPECIAL BLOCKS</h2>
-  <div class="pickerHint">Torch, window, and TNT. Press CLOSE when you're done.</div>
+  <div class="pickerHint">Torch, window, TNT, lock door, and number blocks. Press CLOSE when you're done.</div>
   <div id="specialBlockOptions"></div>
   <div id="windowFrameOptions">
    <p class="frameTitle">WINDOW FRAME</p>
    <div id="windowFrameChoices"></div>
   </div>
+  <div id="numberBlockOptions">
+   <p class="frameTitle">NUMBER</p>
+   <div id="numberBlockChoices"></div>
+  </div>
   <button class="closePicker" id="closeSpecialPicker">CLOSE</button>
+ </div>
+</div>
+
+<div id="lockdoorDialog">
+ <div class="pickerPanel">
+  <h2 id="lockdoorDialogTitle">LOCK DOOR</h2>
+  <p class="pickerHint" id="lockdoorDialogHint">Enter code</p>
+  <input id="lockdoorCodeInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="••••">
+  <div id="lockdoorDialogActions">
+   <button type="button" id="lockdoorDialogOk">OK</button>
+   <button type="button" id="lockdoorDialogCancel">CANCEL</button>
+  </div>
  </div>
 </div>
 
@@ -1078,6 +1129,9 @@ const woodSide=material("#956038",["#6c4228","#b07a49","#82512e"],7);
 const woodTop=material("#bd8b52",["#956137","#d6aa6e"],8);
 const leavesMat=material("#328646",["#246b36","#49a44e","#67bd4f"],9);
 const bedrockMat=material("#343940",["#171b20","#4a4e53"],11);
+bedrockMat.polygonOffset=true;
+bedrockMat.polygonOffsetFactor=1;
+bedrockMat.polygonOffsetUnits=1;
 const rubyMat=material("#e52b43",["#a80e2d","#ff6477","#c51c39","#ff8b98"],13);
 const diamondMat=material("#38e4ee",["#a4ffff","#14b8d4","#e1ffff","#46cde8"],14);
 const sapphireMat=material("#2858e8",["#102e9b","#4e86ff","#74a8ff","#1c42bd"],15);
@@ -1151,6 +1205,42 @@ const tntCapMat=new THREE.MeshLambertMaterial({map:makeTntCapTexture()});
 const tntSideMat=new THREE.MeshLambertMaterial({map:makeTntSideTexture()});
 const tntMat=[tntSideMat,tntSideMat,tntSideMat,tntSideMat,tntSideMat,tntSideMat];
 
+function makeLockdoorTexture(){
+ const c=document.createElement("canvas");
+ c.width=c.height=16;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle="#4f3d28";
+ ctx.fillRect(0,0,16,16);
+ ctx.fillStyle="#6a5238";
+ for(let i=0;i<4;i++){
+  ctx.fillRect(1,2+i*3,14,2);
+ }
+ ctx.fillStyle="#d4af37";
+ ctx.fillRect(11,6,4,5);
+ ctx.fillStyle="#2a2218";
+ ctx.fillRect(12,8,2,2);
+ const t=new THREE.CanvasTexture(c);
+ t.magFilter=THREE.NearestFilter;
+ t.minFilter=THREE.NearestFilter;
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
+const lockdoorClosedMat=new THREE.MeshLambertMaterial({map:makeLockdoorTexture()});
+const lockdoorClosedMeshMat=[
+ lockdoorClosedMat,lockdoorClosedMat,lockdoorClosedMat,
+ lockdoorClosedMat,lockdoorClosedMat,lockdoorClosedMat
+];
+const lockdoorOutlineGeo=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));
+const lockdoorOutlineMat=new THREE.LineBasicMaterial({
+ color:0xffffff,
+ transparent:true,
+ opacity:.95,
+ depthWrite:false
+});
+const lockdoorOutlineVisuals=new Map();
+
+const LOCKDOOR_CODE_MAX_LEN=8;
 const TNT_BLAST_RADIUS=4;
 const TNT_TAP_MAX_MS=200;
 const TNT_FUSE_HOLD_MS=520;
@@ -1162,6 +1252,8 @@ let tntFuseHold=null;
 const tntChainQueue=[];
 let tntChainDelay=0;
 const tntTreeBlastKeys=new Set();
+const EXPLOSION_SHAKE_DURATION=.34;
+let explosionShake={t:0,duration:0,amp:0};
 const BLOCK_NEIGHBOR_DELTAS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 
 const WINDOW_FRAMES=[
@@ -1199,6 +1291,67 @@ const WINDOW_FRAME_LABELS={
 };
 const WINDOW_FRAME_SAVE_CODE=new Map(WINDOW_FRAMES.map((f,i)=>[f,i]));
 let selectedWindowFrame="sapphire";
+
+const NUMBER_BLOCK_DIGITS=[0,1,2,3,4,5,6,7,8,9];
+
+function makeNumberBlockTexture(digit){
+ const c=document.createElement("canvas");
+ c.width=c.height=64;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle="#e4e9ef";
+ ctx.fillRect(0,0,64,64);
+ ctx.strokeStyle="#9aa8b8";
+ ctx.lineWidth=4;
+ ctx.strokeRect(3,3,58,58);
+ ctx.fillStyle="#142a44";
+ ctx.font="bold 46px Arial Black,Helvetica,sans-serif";
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.fillText(String(digit),32,34);
+
+ if(digit===6||digit===9){
+  ctx.strokeStyle="#142a44";
+  ctx.lineWidth=5;
+  ctx.lineCap="round";
+  ctx.beginPath();
+  if(digit===6){
+   ctx.moveTo(16,54);
+   ctx.lineTo(48,54);
+  }else{
+   ctx.moveTo(18,55);
+   ctx.lineTo(46,55);
+  }
+  ctx.stroke();
+ }
+
+ const t=new THREE.CanvasTexture(c);
+ t.magFilter=THREE.LinearFilter;
+ t.minFilter=THREE.LinearMipmapLinearFilter;
+ t.generateMipmaps=true;
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
+function makeNumberBlockMaterial(digit){
+ const mat=new THREE.MeshLambertMaterial({map:makeNumberBlockTexture(digit)});
+ return [mat,mat,mat,mat,mat,mat];
+}
+
+const numberBlockMaterials=Object.fromEntries(
+ NUMBER_BLOCK_DIGITS.map(d=>[`number_block_${d}`,makeNumberBlockMaterial(d)])
+);
+
+function numberBlockMeshKey(digit){
+ const d=Math.max(0,Math.min(9,digit|0));
+ return `number_block_${d}`;
+}
+
+function numberBlockDigitForBlock(b){
+ const d=b?.numberDigit;
+ return typeof d==="number"&&d>=0&&d<=9?d|0:0;
+}
+
+let selectedNumberBlockDigit=0;
 
 function makeWindowTexture(frameHex){
  const c=document.createElement("canvas");
@@ -1254,6 +1407,8 @@ function windowFrameForBlock(b){
 
 function chunkMeshTypeForBlock(b){
  if(b?.type==="window")return windowMeshKey(windowFrameForBlock(b));
+ if(b?.type==="number_block")return numberBlockMeshKey(numberBlockDigitForBlock(b));
+ if(b?.type==="lockdoor")return "lockdoor";
  return b?.type;
 }
 const torchStickWoodMat=material("#6b4423",["#4e3018","#8a5a32","#5c3a20"],24);
@@ -1296,6 +1451,8 @@ const materials={
  emerald:emeraldMat,
  clay:clayMat,
  tnt:tntMat,
+ lockdoor:lockdoorClosedMeshMat,
+ ...numberBlockMaterials,
  ...windowMaterials,
  bedrock:bedrockMat
 };
@@ -1304,7 +1461,7 @@ const types=[
  "grass","dirt","stone","sand",
  "wood","leaves","volcanic_rock",
  "ruby","water","molten_rock","diamond","sapphire",
- "snow","obsidian","gold","emerald","clay","window","torch","tnt"
+ "snow","obsidian","gold","emerald","clay","window","torch","tnt","lockdoor","number_block"
 ];
 
 const REMOVED_BLOCK_TYPES=new Set(["brick","coal","gravel"]);
@@ -1318,8 +1475,10 @@ const PERSISTENT_TYPE_SAVE_CODE=new Map(
  SAVE_TYPES_LEGACY.map((t,i)=>[t,i])
 );
 
-const SPECIAL_BLOCK_TYPES=["torch","window","tnt"];
-const BLOCK_PICKER_TYPES=types.filter(t=>!SPECIAL_BLOCK_TYPES.includes(t));
+const SPECIAL_BLOCK_TYPES=["torch","window","tnt","lockdoor","number_block"];
+const BLOCK_PICKER_TYPES=types.filter(
+ t=>!SPECIAL_BLOCK_TYPES.includes(t)&&t!=="clay"
+);
 
 const TYPE_SAVE_CODE=new Map(types.map((t,i)=>[t,i]));
 
@@ -1343,7 +1502,9 @@ const colors={
  clay:"#b87d5e",
  window:"#9ed4f5",
  torch:"#ffaa44",
- tnt:"#c74444"
+ tnt:"#c74444",
+ lockdoor:"#6a5238",
+ number_block:"#e4e9ef"
 };
 
 const WORLD_LIMIT=500000;
@@ -1365,7 +1526,8 @@ let inventory={
  wood:Infinity,leaves:Infinity,volcanic_rock:Infinity,
  ruby:Infinity,water:Infinity,molten_rock:Infinity,diamond:Infinity,sapphire:Infinity,
  snow:Infinity,obsidian:Infinity,gold:Infinity,
- emerald:Infinity,clay:Infinity,window:Infinity,torch:Infinity,tnt:Infinity
+ emerald:Infinity,clay:Infinity,window:Infinity,torch:Infinity,tnt:Infinity,
+ lockdoor:Infinity,number_block:Infinity
 };
 
 let survivalMode=false;
@@ -1375,6 +1537,8 @@ let menuGameMode="creative";
 let selected=0;
 let running=false;
 let paused=false;
+let awaitingPointerLock=false;
+let everHadPointerLock=false;
 let blockMenuOpen=false;
 let minimapFullscreen=false;
 let flight=false;
@@ -1396,7 +1560,8 @@ let lastWorldInfoAt=0;
 let animateFrame=0;
 let cloudMatricesFrame=-1;
 let lastChunkUnloadAt=0;
-const CLOUD_COLLIDE_MIN_Y=33;
+const CLOUD_BASE_Y=50;
+const CLOUD_COLLIDE_MIN_Y=CLOUD_BASE_Y-3;
 
 function isTreeBlockType(type){
  return type==="wood"||type==="leaves";
@@ -1408,6 +1573,53 @@ function tntPlacementTouchesTree(x,y,z){
   if(isTreeBlockType(b?.type))return true;
  }
  return false;
+}
+
+function triggerExplosionScreenShake(ox,oy,oz){
+ const pdx=player.x-ox;
+ const pdy=player.y+.9-oy;
+ const pdz=player.z-oz;
+ const distSq=pdx*pdx+pdy*pdy+pdz*pdz;
+ const maxDist=TNT_BLAST_RADIUS+14;
+ if(distSq>maxDist*maxDist)return;
+
+ const dist=Math.sqrt(distSq);
+ const falloff=1-dist/maxDist;
+ const amp=.028+.1*falloff;
+
+ explosionShake.t=Math.max(explosionShake.t,EXPLOSION_SHAKE_DURATION);
+ explosionShake.duration=Math.max(
+  explosionShake.duration,
+  EXPLOSION_SHAKE_DURATION
+ );
+ explosionShake.amp=Math.max(explosionShake.amp,amp);
+}
+
+function updateExplosionScreenShake(dt){
+ if(explosionShake.t<=0){
+  explosionShake.amp=0;
+  explosionShake.duration=0;
+  return;
+ }
+
+ explosionShake.t=Math.max(0,explosionShake.t-dt);
+}
+
+function applyExplosionScreenShake(){
+ if(explosionShake.t<=0||!explosionShake.duration)return;
+
+ const u=explosionShake.t/explosionShake.duration;
+ const amount=explosionShake.amp*u*u;
+ const phase=clock.elapsedTime;
+
+ camera.position.x+=Math.sin(phase*48.7)*amount;
+ camera.position.y+=Math.cos(phase*55.1)*amount*.7;
+ camera.position.z+=Math.sin(phase*42.3+1.1)*amount;
+
+ if(!thirdPerson){
+  camera.rotation.x+=Math.sin(phase*37.5)*amount*.22;
+  camera.rotation.y+=Math.cos(phase*44.2)*amount*.22;
+ }
 }
 
 function explodeTreeAt(ox,oy,oz){
@@ -1482,6 +1694,7 @@ function explodeTreeAt(ox,oy,oz){
 
  spawnExplosionEffect(ox,oy,oz);
  playExplosionSound();
+ triggerExplosionScreenShake(ox,oy,oz);
 
  giveExplosionDrops(explosionDrops);
  if(removedCount>0)updateBlockPicker();
@@ -1628,6 +1841,7 @@ function explodeAt(ox,oy,oz,chain){
 
  spawnExplosionEffect(ox,oy,oz);
  playExplosionSound();
+ triggerExplosionScreenShake(ox,oy,oz);
 
  const pdx=player.x-ox;
  const pdy=player.y+.9-oy;
@@ -1727,25 +1941,36 @@ function inventoryCountBadgeHtml(type){
  return `<span class="blockCountBadge">${n}</span>`;
 }
 
+let blockStockHudCacheKey="";
+
 function updateBlockStockHud(){
  const wrap=$("blockStockHud");
  if(!wrap)return;
 
  if(!survivalMode||!running){
-  wrap.style.display="none";
+  if(blockStockHudCacheKey!=="hidden"){
+   blockStockHudCacheKey="hidden";
+   wrap.style.display="none";
+  }
   return;
  }
 
  if(!lastMinedBlockType){
-  wrap.style.display="none";
+  if(blockStockHudCacheKey!=="empty"){
+   blockStockHudCacheKey="empty";
+   wrap.style.display="none";
+  }
   return;
  }
 
- wrap.style.display="flex";
-
  const type=lastMinedBlockType;
  const stock=inventory[type];
+ const cacheKey=`${type}|${stock===Infinity?"∞":stock||0}`;
 
+ if(cacheKey===blockStockHudCacheKey)return;
+ blockStockHudCacheKey=cacheKey;
+
+ wrap.style.display="flex";
  $("blockStockSwatch").style.background=colors[type];
  $("blockStockName").textContent=type.replaceAll("_"," ");
  $("blockStockCount").textContent=
@@ -1771,13 +1996,10 @@ function applySerializedInventory(list){
  applySurvivalUnlimitedSpecials();
 }
 
-function mineBlock(){
- const target=getTarget();
- if(!target)return;
-
- const x=Math.round(target.b.x);
- const y=Math.round(target.b.y);
- const z=Math.round(target.b.z);
+function mineBlockAt(x,y,z,breakTypeHint){
+ x=Math.round(x);
+ y=Math.round(y);
+ z=Math.round(z);
  const mountKey=K(x,y,z);
  const stored=getBlock(x,y,z);
 
@@ -1803,11 +2025,12 @@ function mineBlock(){
   return;
  }
 
- const breakType=stored?.type||target.b.type;
+ const breakType=breakTypeHint||stored.type;
  spawnBreakEffect(x,y,z,breakType,{
   windowFrame:
    stored?.windowFrame||
-   modifiedWindowFrame.get(mountKey)
+   modifiedWindowFrame.get(mountKey),
+  numberDigit:stored?.numberDigit
  });
 
  const removed=removeBlockData(x,y,z);
@@ -1824,6 +2047,23 @@ function mineBlock(){
  setTimeout(()=>{
   applyCrosshairTransform(1);
  },80);
+}
+
+function mineBlock(){
+ const target=getTarget();
+ if(!target)return;
+
+ mineBlockAt(
+  target.b.x,
+  target.b.y,
+  target.b.z,
+  target.b.type
+ );
+}
+
+function clearLockdoorClickArm(){
+ if(lockdoorClickArm?.mineTimer)clearTimeout(lockdoorClickArm.mineTimer);
+ lockdoorClickArm=null;
 }
 
 function mineTntBlock(x,y,z){
@@ -1923,7 +2163,7 @@ function endLeftMouseMining(){
 function updateTntFuseHold(dt){
  if(!leftMouseMining||!tntFuseHold||!running||paused)return;
 
- const target=getFrameTarget();
+ const target=frameTarget;
  if(!target){
   tntFuseHold.elapsed=0;
   return;
@@ -2132,6 +2372,7 @@ function blockCoordsFromHit(hit){
 function blockSolidForPlayer(block){
  if(!block)return false;
  if(block.type==="torch")return false;
+ if(block.type==="lockdoor"&&block.lockdoorOpen)return false;
  return true;
 }
 
@@ -2148,6 +2389,7 @@ let lastCloudBoxCacheFrame=-1;
 function bumpSpatialCacheRevision(){
  weatherBlockHitCache.clear();
  physicsSolidCache.clear();
+ skylightSampleBlockKey="";
 }
 
 function spatialCacheBatchBegin(){
@@ -2388,6 +2630,9 @@ const SKYLIGHT_DIM_LEAVES_MUL=.42;
 const SKYLIGHT_DARK_LERP=.11;
 
 let cachedUndergroundDark=0;
+let skylightSampleBlockKey="";
+let skylightSampleExposureA=0;
+let skylightSampleExposureB=0;
 
 function skylightDimForBlock(block){
  if(!block||block.type==="torch")return 0;
@@ -2416,10 +2661,16 @@ function undergroundDarknessTarget(){
  const px=player.x;
  const py=player.y;
  const pz=player.z;
- const exposure=Math.max(
-  skylightExposureAt(px,py+.2,pz),
-  skylightExposureAt(px,py+1.45,pz)
- );
+ const blockKey=
+  `${Math.floor(px)}|${Math.floor(py)}|${Math.floor(pz)}`;
+
+ if(blockKey!==skylightSampleBlockKey){
+  skylightSampleBlockKey=blockKey;
+  skylightSampleExposureA=skylightExposureAt(px,py+.2,pz);
+  skylightSampleExposureB=skylightExposureAt(px,py+1.45,pz);
+ }
+
+ const exposure=Math.max(skylightSampleExposureA,skylightSampleExposureB);
  const bright=THREE.MathUtils.smoothstep(exposure,0,.92);
  return 1-bright;
 }
@@ -2433,11 +2684,13 @@ function undergroundDarkness(){
 
 function resetUndergroundDarknessState(){
  cachedUndergroundDark=0;
+ skylightSampleBlockKey="";
 }
 
 const REGION_SIZE=64;
 const MONO_BLOCK_EXCLUDED=new Set([
- "water","molten_rock","volcanic_rock","torch","window","tnt"
+ "water","molten_rock","volcanic_rock","clay",
+ ...SPECIAL_BLOCK_TYPES
 ]);
 const MONO_BLOCK_POOL=types.filter(t=>!MONO_BLOCK_EXCLUDED.has(t));
 
@@ -2470,6 +2723,13 @@ const torchVisuals=new Map();
 const torchByBlockKey=new Map();
 const modifiedTorchAttach=new Map();
 const modifiedWindowFrame=new Map();
+const modifiedLockdoorMeta=new Map();
+const modifiedNumberBlockDigit=new Map();
+let lockdoorDialogMode=null;
+let lockdoorDialogCell=null;
+let lockdoorDialogResumeLock=false;
+const LOCKDOOR_DOUBLE_CLICK_MS=380;
+let lockdoorClickArm=null;
 
 function torchSupportType(type){
  return type&&type!=="torch"&&type!=="water"&&type!=="leaves";
@@ -2604,6 +2864,55 @@ function clearAllTorchVisuals(){
  }
  torchVisuals.clear();
  markTorchFlickerListDirty();
+}
+
+function removeLockdoorOutlineVisual(key){
+ const lines=lockdoorOutlineVisuals.get(key);
+ if(!lines)return;
+ scene.remove(lines);
+ lockdoorOutlineVisuals.delete(key);
+}
+
+function addLockdoorOutlineVisual(x,y,z){
+ const key=K(x,y,z);
+ removeLockdoorOutlineVisual(key);
+ const lines=new THREE.LineSegments(lockdoorOutlineGeo,lockdoorOutlineMat);
+ lines.position.set(x,y,z);
+ lines.frustumCulled=true;
+ lines.renderOrder=8;
+ scene.add(lines);
+ lockdoorOutlineVisuals.set(key,lines);
+}
+
+function syncLockdoorOutlineAt(x,y,z){
+ const key=K(x,y,z);
+ const b=blocks.get(key);
+ if(b?.type==="lockdoor"&&b.lockdoorOpen){
+  addLockdoorOutlineVisual(x,y,z);
+ }else{
+  removeLockdoorOutlineVisual(key);
+ }
+}
+
+function syncLockdoorOutlinesInChunk(cx,cz){
+ const chunk=chunks.get(chunkKey(cx,cz));
+ if(!chunk)return;
+
+ for(const key of chunk.blockKeys){
+  const b=blocks.get(key);
+
+  if(b?.type==="lockdoor"&&b.lockdoorOpen){
+   addLockdoorOutlineVisual(b.x,b.y,b.z);
+  }else{
+   removeLockdoorOutlineVisual(key);
+  }
+ }
+}
+
+function clearAllLockdoorOutlineVisuals(){
+ for(const key of [...lockdoorOutlineVisuals.keys()]){
+  removeLockdoorOutlineVisual(key);
+ }
 }
 
 function syncChunkTorches(ck){
@@ -2780,7 +3089,7 @@ function updateTorchFlicker(t){
  torchFlameCoreMat.emissiveIntensity=1.85*emissiveF;
 }
 
-function setBlockData(x,y,z,type,attach,windowFrame){
+function setBlockData(x,y,z,type,attach,windowFrame,numberDigit){
  if(y<BOTTOM||y>MAX_HEIGHT||!inWorld(x,z))return;
  if(y===BOTTOM&&type!=="bedrock")return;
  if(type==="door")return;
@@ -2812,14 +3121,40 @@ function setBlockData(x,y,z,type,attach,windowFrame){
   if(!WINDOW_FRAMES.includes(frame))frame="sapphire";
   block.windowFrame=frame;
   modifiedWindowFrame.set(key,frame);
+  modifiedLockdoorMeta.delete(key);
+  modifiedNumberBlockDigit.delete(key);
+ }else if(type==="lockdoor"){
+  modifiedWindowFrame.delete(key);
+  modifiedNumberBlockDigit.delete(key);
+  const meta=modifiedLockdoorMeta.get(key)||{code:"0000",open:false};
+  block.lockdoorCode=normalizeLockdoorCode(meta.code)||"0000";
+  block.lockdoorOpen=!!meta.open;
+  modifiedLockdoorMeta.set(key,{
+   code:block.lockdoorCode,
+   open:block.lockdoorOpen
+  });
+ }else if(type==="number_block"){
+  modifiedWindowFrame.delete(key);
+  modifiedLockdoorMeta.delete(key);
+  let digit=
+   numberDigit ??
+   modifiedNumberBlockDigit.get(key) ??
+   selectedNumberBlockDigit;
+  digit=Math.max(0,Math.min(9,digit|0));
+  block.numberDigit=digit;
+  modifiedNumberBlockDigit.set(key,digit);
  }else{
   modifiedWindowFrame.delete(key);
+  modifiedLockdoorMeta.delete(key);
+  modifiedNumberBlockDigit.delete(key);
  }
 
  blocks.set(key,block);
 
  const chunk=chunks.get(ck);
  if(chunk)chunk.blockKeys.add(key);
+
+ if(type==="lockdoor")syncLockdoorOutlineAt(x,y,z);
 
  markSpatialCacheDirty();
 }
@@ -2857,6 +3192,9 @@ function removeBlockData(x,y,z){
  }
  if(b.type==="tnt")tntTreeBlastKeys.delete(key);
  modifiedWindowFrame.delete(key);
+ modifiedLockdoorMeta.delete(key);
+ modifiedNumberBlockDigit.delete(key);
+ removeLockdoorOutlineVisual(key);
  if(b.type==="door"){
   blocks.delete(key);
   recordModification(x,y,z,null);
@@ -2896,6 +3234,8 @@ function clearBlockData(x,y,z){
   modifiedTorchAttach.delete(key);
  }
  modifiedWindowFrame.delete(key);
+ modifiedLockdoorMeta.delete(key);
+ modifiedNumberBlockDigit.delete(key);
 
  blocks.delete(key);
 
@@ -2921,6 +3261,7 @@ function disposeChunk(cx,cz){
    torchByBlockKey.delete(key);
   }
   if(blocks.get(key)?.type==="torch")removeTorchVisualAtKey(key);
+  removeLockdoorOutlineVisual(key);
   blocks.delete(key);
  }
  for(const key of [...torchByBlockKey.keys()]){
@@ -2962,6 +3303,7 @@ function rebuildChunk(cx,cz){
  }
  if(torchWork)rebuildChunkTorches(old);
 
+ syncLockdoorOutlinesInChunk(cx,cz);
  bumpChunkMeshes();
 }
 
@@ -3513,6 +3855,8 @@ function applyChunkEdits(cx,cz){
    }
    modifiedTorchAttach.delete(key);
    modifiedWindowFrame.delete(key);
+   modifiedLockdoorMeta.delete(key);
+   modifiedNumberBlockDigit.delete(key);
    if(y===BOTTOM||blocks.get(key)?.type==="bedrock")continue;
    blocks.delete(key);
    chunk.blockKeys.delete(key);
@@ -3543,6 +3887,11 @@ function applyChunkEdits(cx,cz){
    }
   }else if(type==="door"){
    continue;
+  }else if(type==="lockdoor"){
+   setBlockData(x,y,z,type);
+  }else if(type==="number_block"){
+   const digit=modifiedNumberBlockDigit.get(key)??0;
+   setBlockData(x,y,z,type,undefined,undefined,digit);
   }else if(type==="window"){
    const frame=modifiedWindowFrame.get(key)||"sapphire";
    setBlockData(x,y,z,type,undefined,frame);
@@ -3555,8 +3904,12 @@ function applyChunkEdits(cx,cz){
 }
 
 const chunkMaterialTypes=types
- .filter(t=>t!=="window")
- .concat(WINDOW_FRAMES.map(f=>`window_${f}`),["bedrock"]);
+ .filter(t=>t!=="window"&&t!=="lockdoor"&&t!=="number_block")
+ .concat(
+  WINDOW_FRAMES.map(f=>`window_${f}`),
+  NUMBER_BLOCK_DIGITS.map(d=>`number_block_${d}`),
+  ["bedrock","lockdoor"]
+ );
 
 function buildChunkMeshTypeKeys(buckets){
  const typeKeys=[];
@@ -3578,7 +3931,66 @@ function blockOccludesFace(x,y,z){
  const block=getBlock(x,y,z);
  if(!block)return false;
  if(block.type==="torch")return false;
+ if(block.type==="lockdoor"&&block.lockdoorOpen)return false;
  return true;
+}
+
+const BEDROCK_SEAM_OVERLAP=0.022;
+
+function bedrockTouchesSolidNeighbor(b){
+ if(!b||b.type!=="bedrock")return false;
+ return !(
+  blockOccludesFace(b.x+1,b.y,b.z)&&
+  blockOccludesFace(b.x-1,b.y,b.z)&&
+  blockOccludesFace(b.x,b.y+1,b.z)&&
+  blockOccludesFace(b.x,b.y-1,b.z)&&
+  blockOccludesFace(b.x,b.y,b.z+1)&&
+  blockOccludesFace(b.x,b.y,b.z-1)
+ );
+}
+
+function applyBlockInstanceMatrix(b,scale){
+ const s=Math.max(.001,scale??1);
+ dummy.position.set(b.x,b.y,b.z);
+ if(b.type==="bedrock"&&bedrockTouchesSolidNeighbor(b)){
+  const grow=1+BEDROCK_SEAM_OVERLAP*s;
+  dummy.scale.set(s*grow,s*grow,s*grow);
+ }else{
+  dummy.scale.set(s,s,s);
+ }
+ dummy.updateMatrix();
+}
+
+function refreshBedrockInstanceAt(x,y,z){
+ const b=blocks.get(K(x,y,z));
+ if(b?.type!=="bedrock")return;
+
+ const [cx,cz]=chunkCoords(x,z);
+ const chunk=chunks.get(chunkKey(cx,cz));
+ if(!chunk)return;
+
+ for(const mesh of chunk.meshes){
+  if(mesh.userData.blockType!=="bedrock")continue;
+  const list=mesh.userData.blockList||[];
+  const index=list.findIndex(
+   blk=>blk.x===b.x&&blk.y===b.y&&blk.z===b.z
+  );
+  if(index<0)continue;
+
+  const animating=placeAnimationKeys.has(K(b.x,b.y,b.z));
+  const startScale=animating?.08:1;
+  applyBlockInstanceMatrix(b,startScale);
+  mesh.setMatrixAt(index,dummy.matrix);
+  mesh.instanceMatrix.needsUpdate=true;
+  break;
+ }
+}
+
+function syncBedrockSeamsAround(x,y,z){
+ const spots=[[x,y,z],[x,y-1,z],[x,y+1,z],[x-1,y,z],[x+1,y,z],[x,y,z-1],[x,y,z+1]];
+ for(const [bx,by,bz] of spots){
+  refreshBedrockInstanceAt(bx,by,bz);
+ }
 }
 
 function blockFaceExposed(x,y,z){
@@ -3608,6 +4020,7 @@ function blockFaceExposedBeforeMine(nx,ny,nz,mx,my,mz){
 function neighborNewlyExposedByMine(nx,ny,nz,mx,my,mz){
  const nb=getBlock(nx,ny,nz);
  if(!nb||nb.type==="torch"||nb.type==="door")return false;
+ if(nb.type==="lockdoor"&&nb.lockdoorOpen)return false;
  if(!blockFaceExposed(nx,ny,nz))return false;
  return !blockFaceExposedBeforeMine(nx,ny,nz,mx,my,mz);
 }
@@ -3782,8 +4195,7 @@ function bucketBlocksForChunk(chunk){
   let v=occludeCache.get(key);
   if(v!==undefined)return v;
 
-  const b=blocks.get(key);
-  v=!!(b&&b.type!=="torch"&&b.type!=="door");
+  v=blockOccludesFace(x,y,z);
   occludeCache.set(key,v);
   return v;
  }
@@ -3801,6 +4213,7 @@ function bucketBlocksForChunk(chunk){
  for(const key of chunk.blockKeys){
   const b=blocks.get(key);
   if(!b||b.type==="torch"||b.type==="door")continue;
+  if(b.type==="lockdoor"&&b.lockdoorOpen)continue;
   const bucketType=chunkMeshTypeForBlock(b);
   if(!buckets.has(bucketType))continue;
   if(!faceExposed(b.x,b.y,b.z))continue;
@@ -3808,6 +4221,277 @@ function bucketBlocksForChunk(chunk){
  }
 
  return buckets;
+}
+
+function normalizeLockdoorCode(raw){
+ return String(raw??"").replace(/\D/g,"").slice(0,LOCKDOOR_CODE_MAX_LEN);
+}
+
+function getLockdoorMetaAt(x,y,z){
+ const key=K(x,y,z);
+ return modifiedLockdoorMeta.get(key)||{
+  code:blocks.get(key)?.lockdoorCode||"0000",
+  open:!!blocks.get(key)?.lockdoorOpen
+ };
+}
+
+function setLockdoorMetaAt(x,y,z,code,open){
+ const key=K(x,y,z);
+ const norm=normalizeLockdoorCode(code);
+ modifiedLockdoorMeta.set(key,{code:norm||"0000",open:!!open});
+ const b=blocks.get(key);
+ if(b?.type==="lockdoor"){
+  b.lockdoorCode=norm||"0000";
+  b.lockdoorOpen=!!open;
+  syncLockdoorOutlineAt(x,y,z);
+  if(open)ensureLockdoorSupportBlock(x,y,z);
+ }
+}
+
+function toggleLockdoorAt(x,y,z,open){
+ setLockdoorMetaAt(x,y,z,getLockdoorMetaAt(x,y,z).code,open);
+ markSpatialCacheDirty();
+ invalidateSunOcclusionCache();
+ const [cx,cz]=chunkCoords(x,z);
+ rebuildAt(x,z);
+ scheduleNeighborRebuilds(cx,cz);
+}
+
+function showLockdoorDialog(mode,cell,title,hint){
+ lockdoorDialogMode=mode;
+ lockdoorDialogCell=cell;
+ lockdoorDialogResumeLock=
+  document.pointerLockElement===renderer.domElement;
+ $("lockdoorDialogTitle").textContent=title;
+ $("lockdoorDialogHint").textContent=hint;
+ $("lockdoorCodeInput").value="";
+ $("lockdoorDialog").style.display="flex";
+ paused=true;
+ if(document.pointerLockElement)document.exitPointerLock();
+ setTimeout(()=>$("lockdoorCodeInput").focus(),40);
+}
+
+function hideLockdoorDialog(){
+ $("lockdoorDialog").style.display="none";
+ lockdoorDialogMode=null;
+ lockdoorDialogCell=null;
+ const resume=lockdoorDialogResumeLock;
+ lockdoorDialogResumeLock=false;
+ if(running&&!blockMenuOpen&&!minimapFullscreen){
+  paused=false;
+  if(resume)renderer.domElement.requestPointerLock?.();
+ }
+}
+
+function lockdoorSupportBlockType(x,z,hintType){
+ if(
+  hintType&&
+  hintType!=="bedrock"&&
+  hintType!=="torch"&&
+  hintType!=="door"&&
+  hintType!=="window"&&
+  hintType!=="lockdoor"&&
+  hintType!=="water"&&
+  hintType!=="molten_rock"
+ ){
+  return hintType;
+ }
+
+ const h=terrainHeight(x,z);
+ const surface=surfaceBlockType(x,z,h);
+ if(surface==="grass")return "dirt";
+ if(surface==="sand")return "sand";
+ return "stone";
+}
+
+function lockdoorSupportIsSolid(block){
+ if(!block)return false;
+ const t=block.type;
+ if(t==="torch"||t==="door")return false;
+ if(t==="lockdoor"&&block.lockdoorOpen)return false;
+ if(t==="water"||t==="molten_rock")return false;
+ return true;
+}
+
+function ensureLockdoorSupportBlock(x,y,z){
+ const sy=y-1;
+ if(sy<=BOTTOM)return false;
+
+ const existing=getBlock(x,sy,z);
+ if(lockdoorSupportIsSolid(existing))return false;
+
+ let hint=existing?.type;
+ if(!hint){
+  const deeper=getBlock(x,sy-1,z);
+  hint=deeper?.type;
+ }
+ const fill=lockdoorSupportBlockType(x,z,hint);
+
+ setBlockData(x,sy,z,fill);
+ recordModification(x,sy,z,fill);
+
+ if(!patchAddBlockMesh(x,sy,z,fill)){
+  rebuildAt(x,z);
+ }
+
+ const [cx,cz]=chunkCoords(x,z);
+ scheduleNeighborRebuilds(cx,cz);
+
+ return true;
+}
+
+function finishPlaceLockdoor(x,y,z,code){
+ const norm=normalizeLockdoorCode(code);
+ if(!norm){
+  toast("Enter a numeric code for the lock door");
+  return;
+ }
+ if(!canPlace(x,y,z)){
+  toast("Cannot place lock door there");
+  return;
+ }
+ const type="lockdoor";
+ const stock=inventory[type];
+ setLockdoorMetaAt(x,y,z,norm,false);
+ ensureLockdoorSupportBlock(x,y,z);
+ if(addBlock(x,y,z,type)){
+  spawnPlaceEffect(x,y,z,type);
+  playPlacePop(type);
+  if(stock!==Infinity)inventory[type]--;
+  updateBlockPicker();
+  toast("Lock door placed — remember your code!");
+ }
+}
+
+function findLockdoorOnRay(maxDist){
+ const far=
+  maxDist ??
+  (isUsingBinoculars()?BINOCULAR_REACH_DISTANCE:REACH_DISTANCE);
+ const dir=new THREE.Vector3();
+ camera.getWorldDirection(dir);
+ const ox=camera.position.x;
+ const oy=camera.position.y;
+ const oz=camera.position.z;
+
+ for(let d=.35;d<=far;d+=.35){
+  const tx=Math.round(ox+dir.x*d);
+  const ty=Math.round(oy+dir.y*d);
+  const tz=Math.round(oz+dir.z*d);
+
+  if(getBlock(tx,ty,tz)?.type==="lockdoor"){
+   return {x:tx,y:ty,z:tz,distance:d};
+  }
+ }
+
+ return null;
+}
+
+function targetFromLockdoorCell(cell){
+ const stored=getBlock(cell.x,cell.y,cell.z);
+ if(stored?.type!=="lockdoor")return null;
+
+ return {
+  hit:{
+   distance:cell.distance??camera.position.distanceTo(
+    new THREE.Vector3(cell.x,cell.y,cell.z)
+   ),
+   face:{normal:new THREE.Vector3(0,0,1)}
+  },
+  b:stored
+ };
+}
+
+function findLockdoorForInteraction(){
+ const lockCell=findLockdoorOnRay();
+ return lockCell?{x:lockCell.x,y:lockCell.y,z:lockCell.z}:null;
+}
+
+function tryUnlockLockdoorAt(x,y,z,entered){
+ const meta=getLockdoorMetaAt(x,y,z);
+ const code=normalizeLockdoorCode(entered);
+ if(!code||code!==meta.code){
+  toast("Wrong code");
+  return;
+ }
+ const opening=!meta.open;
+ if(opening)spawnLockdoorConfetti(x,y,z);
+ toggleLockdoorAt(x,y,z,opening);
+ toast(opening?"Lock door opened":"Lock door locked");
+}
+
+function promptLockdoorUse(cell){
+ const meta=getLockdoorMetaAt(cell.x,cell.y,cell.z);
+ const locking=meta.open;
+
+ showLockdoorDialog(
+  "unlock",
+  cell,
+  locking?"LOCK DOOR":"UNLOCK DOOR",
+  locking
+   ?"Enter the code to close and lock this door"
+   :"Enter the code to open this lock door"
+ );
+}
+
+function handleLockdoorLeftClick(x,y,z){
+ if(!running||paused||blockMenuOpen||minimapFullscreen)return false;
+
+ const now=performance.now();
+ const key=K(x,y,z);
+
+ if(
+  lockdoorClickArm&&
+  lockdoorClickArm.key===key&&
+  now-lockdoorClickArm.time<LOCKDOOR_DOUBLE_CLICK_MS
+ ){
+  clearLockdoorClickArm();
+  promptLockdoorUse({x,y,z});
+  return true;
+ }
+
+ clearLockdoorClickArm();
+
+ applyCrosshairTransform(1.22);
+
+ lockdoorClickArm={
+  key,
+  x,
+  y,
+  z,
+  time:now,
+  mineTimer:setTimeout(()=>{
+   const arm=lockdoorClickArm;
+   lockdoorClickArm=null;
+   if(!arm)return;
+   if(getBlock(arm.x,arm.y,arm.z)?.type==="lockdoor"){
+    mineBlockAt(arm.x,arm.y,arm.z);
+   }
+   applyCrosshairTransform(1);
+  },LOCKDOOR_DOUBLE_CLICK_MS)
+ };
+
+ return true;
+}
+
+function serializeLockdoorsForSave(){
+ const rows=[];
+
+ for(const [key,meta]of modifiedLockdoorMeta){
+  const [x,y,z]=key.split(",").map(Number);
+  rows.push([x,y,z,meta.code,meta.open?1:0]);
+ }
+
+ return rows;
+}
+
+function applyLockdoorsFromSave(rows){
+ for(const row of rows||[]){
+  if(!Array.isArray(row)||row.length<4)continue;
+  const x=row[0];
+  const y=row[1];
+  const z=row[2];
+  setLockdoorMetaAt(x,y,z,row[3],!!row[4]);
+ }
 }
 
 function appendChunkMeshes(old,buckets,typeKeys,start,count,ck){
@@ -3823,14 +4507,11 @@ function appendChunkMeshes(old,buckets,typeKeys,start,count,ck){
 
   for(let j=0;j<list.length;j++){
    const b=list[j];
-   dummy.position.set(b.x,b.y,b.z);
 
    const animating=placeAnimationKeys.has(K(b.x,b.y,b.z));
    if(animating)matrixUsage=THREE.DynamicDrawUsage;
    const startScale=animating?.08:1;
-   dummy.scale.set(startScale,startScale,startScale);
-
-   dummy.updateMatrix();
+   applyBlockInstanceMatrix(b,startScale);
    mesh.setMatrixAt(j,dummy.matrix);
   }
 
@@ -3845,10 +4526,8 @@ function appendChunkMeshes(old,buckets,typeKeys,start,count,ck){
 }
 
 function writeBlockInstance(mesh,index,b,scale){
- dummy.position.set(b.x,b.y,b.z);
  const s=scale??(placeAnimationKeys.has(K(b.x,b.y,b.z))?.08:1);
- dummy.scale.set(s,s,s);
- dummy.updateMatrix();
+ applyBlockInstanceMatrix(b,s);
  mesh.setMatrixAt(index,dummy.matrix);
 }
 
@@ -4334,6 +5013,7 @@ function generateWorld(){
  chunks.clear();
  resetSpatialCaches();
  clearAllTorchVisuals();
+ clearAllLockdoorOutlineVisuals();
  placeAnimationKeys.clear();
  blockEffects.splice(0,blockEffects.length);
  clearFootprints();
@@ -4348,6 +5028,8 @@ function generateWorld(){
  chunkNeedsArchive.clear();
  modifiedTorchAttach.clear();
  modifiedWindowFrame.clear();
+ modifiedLockdoorMeta.clear();
+ modifiedNumberBlockDigit.clear();
  torchByBlockKey.clear();
  fluidPoolSurfaceY.clear();
  clearPlantedTreeTrunks();
@@ -4395,8 +5077,6 @@ function generateWorld(){
 
  activeChunkJob=null;
  activeMeshRebuildJob=null;
- generateChunkSync(0,0);
- updateStreaming(true);
  syncCloudAnchor();
 }
 
@@ -4425,6 +5105,37 @@ function updateWindowFramePicker(){
  }
 }
 
+function updateNumberBlockPicker(){
+ const panel=$("numberBlockOptions");
+ const choices=$("numberBlockChoices");
+ const active=types[selected]==="number_block";
+ panel.style.display=active?"block":"none";
+ if(!active)return;
+
+ choices.innerHTML="";
+ for(const digit of NUMBER_BLOCK_DIGITS){
+  const button=document.createElement("button");
+  button.type="button";
+  button.className=
+   "frameOption"+(selectedNumberBlockDigit===digit?" selected":"");
+  const ul6=digit===6
+   ?'<span style="position:absolute;left:5px;right:5px;bottom:5px;height:3px;background:#142a44;border-radius:1px"></span>'
+   :"";
+  const ul9=digit===9
+   ?'<span style="position:absolute;left:6px;right:6px;bottom:9px;height:3px;background:#142a44;border-radius:1px"></span>'
+   :"";
+  button.innerHTML=
+   `<span class="framePreview" style="position:relative;background:#e4e9ef;color:#142a44;font-size:20px;font-weight:900;line-height:34px">${digit}${ul6}${ul9}</span>`+
+   `<span>${digit}</span>`;
+  button.onclick=()=>{
+   selectedNumberBlockDigit=digit;
+   updateSpecialBlockPicker();
+   toast("Number block: "+digit);
+  };
+  choices.appendChild(button);
+ }
+}
+
 function fillBlockOptionButtons(container,typeList){
  container.innerHTML="";
  typeList.forEach(type=>{
@@ -4441,9 +5152,9 @@ function fillBlockOptionButtons(container,typeList){
    selected=i;
    updateBlockPicker();
    updateSpecialBlockPicker();
-   const msg=type==="window"
-    ?"Selected window — pick a frame below"
-    :"Selected "+type.replaceAll("_"," ");
+   let msg="Selected "+type.replaceAll("_"," ");
+   if(type==="window")msg="Selected window — pick a frame below";
+   else if(type==="number_block")msg="Selected number block — pick 0–9 below";
    toast(msg);
   };
   container.appendChild(button);
@@ -4458,10 +5169,12 @@ function updateBlockPicker(){
 function updateSpecialBlockPicker(){
  fillBlockOptionButtons($("specialBlockOptions"),SPECIAL_BLOCK_TYPES);
  updateWindowFramePicker();
+ updateNumberBlockPicker();
  updateBlockStockHud();
 }
 
 function closeAllBlockPickers(){
+ hideLockdoorDialog();
  blockMenuOpen=false;
  $("blockPicker").style.display="none";
  $("specialBlockPicker").style.display="none";
@@ -5536,7 +6249,8 @@ function requestMinimapRebuild(force){
 }
 
 function updateMinimap(force=false){
- if(!running||paused)return;
+ if(!running)return;
+ if(paused&&!force)return;
 
  const now=performance.now();
  const view=minimapViewCoords();
@@ -5553,8 +6267,9 @@ function updateMinimap(force=false){
   minimapPendingRecenterZ=viewPz;
  }
 
- if(minimapBuild&&tickMinimapBuild()){
-  minimapPixelsDirty=true;
+ if(minimapBuild){
+  tickMinimapBuild();
+  if(!minimapBuild)minimapPixelsDirty=true;
  }
 
  if(!minimapBuild&&minimapPendingRecenterX!==null){
@@ -5580,7 +6295,9 @@ function updateMinimap(force=false){
  if(minimapPixelsDirty){
   syncMinimapTerrainBitmap();
   minimapPixelsDirty=false;
-  presentMinimap(true);
+  minimapTerrainTransformKey="";
+  presentMinimapQuickMotion();
+  if(!minimapCachedLayoutSig)presentMinimap();
   return;
  }
 
@@ -5653,22 +6370,34 @@ function setMinimapFullscreen(on){
  }
 }
 
+const staminaWheelCanvas=$("staminaWheel");
+const staminaWheelCtx=staminaWheelCanvas?.getContext("2d");
+let staminaWheelDrawKey="";
+
 function drawStaminaWheel(){
  const wrap=$("staminaWrap");
- const canvas=$("staminaWheel");
- if(!wrap||!canvas)return;
+ const canvas=staminaWheelCanvas;
+ const ctx=staminaWheelCtx;
+ if(!wrap||!canvas||!ctx)return;
 
  const show=running&&!paused&&!minimapFullscreen;
  wrap.style.opacity=show?"1":"0";
- if(!show)return;
+ if(!show){
+  staminaWheelDrawKey="";
+  return;
+ }
 
- const ctx=canvas.getContext("2d");
+ const ratio=THREE.MathUtils.clamp(stamina/STAMINA_MAX,0,1);
+ const drawKey=
+  `${Math.round(ratio*256)}|${isClimbing?1:0}`;
+ if(drawKey===staminaWheelDrawKey)return;
+ staminaWheelDrawKey=drawKey;
+
  const w=canvas.width;
  const h=canvas.height;
  const cx=w/2;
  const cy=h/2;
  const r=w/2-5;
- const ratio=THREE.MathUtils.clamp(stamina/STAMINA_MAX,0,1);
 
  ctx.clearRect(0,0,w,h);
 
@@ -5724,9 +6453,167 @@ function updateHUD(){
  updateBlockStockHud();
 }
 
+function worldBootstrapPending(){
+ return !!(
+  activeChunkJob||
+  pendingChunks.length||
+  activeMeshRebuildJob||
+  pendingNeighborRebuilds.size
+ );
+}
+
+function pumpWorldBootstrapSlice(sliceMs=48){
+ const deadline=performance.now()+sliceMs;
+
+ while(performance.now()<deadline){
+  if(!worldBootstrapPending())return;
+
+  if(activeChunkJob||pendingChunks.length){
+   advanceChunkBuild(
+    Math.max(4,deadline-performance.now()),
+    128
+   );
+  }
+
+  if(activeMeshRebuildJob){
+   advanceMeshRebuildJob(
+    128,
+    Math.max(4,deadline-performance.now())
+   );
+  }else if(pendingNeighborRebuilds.size){
+   drainOneNeighborRebuild();
+   if(activeMeshRebuildJob){
+    advanceMeshRebuildJob(
+     128,
+     Math.max(4,deadline-performance.now())
+    );
+   }
+  }
+ }
+}
+
+const WORLD_LOAD_CHUNK_SHARE=.88;
+
+function setWorldLoadingBarFill(fraction){
+ const clamped=Math.max(0,Math.min(1,fraction));
+ const pct=Math.round(clamped*100);
+
+ $("worldLoadingBarFill").style.width=`${pct}%`;
+ $("worldLoadingBar").setAttribute("aria-valuenow",String(pct));
+}
+
+function minimapBuildFraction(){
+ if(!minimapBuild)return 1;
+ const build=minimapBuild;
+ return(build.phase*build.total+build.index)/(3*build.total);
+}
+
+function updateWorldLoadingProgressChunks(done,total){
+ const chunkPart=total?done/total:0;
+ setWorldLoadingBarFill(WORLD_LOAD_CHUNK_SHARE*chunkPart);
+}
+
+function updateWorldLoadingProgressMinimap(){
+ const tail=1-WORLD_LOAD_CHUNK_SHARE;
+ setWorldLoadingBarFill(WORLD_LOAD_CHUNK_SHARE+tail*minimapBuildFraction());
+}
+
+async function completeWorldBootstrap(phaseLabel){
+ lastChunkX=Infinity;
+ lastChunkZ=Infinity;
+ updateStreaming(true);
+
+ const targetChunks=(LOAD_RADIUS*2+1)*(LOAD_RADIUS*2+1);
+
+ while(worldBootstrapPending()){
+  pumpWorldBootstrapSlice();
+  updateWorldLoadingProgressChunks(chunks.size,targetChunks);
+  await new Promise(r=>requestAnimationFrame(r));
+ }
+
+ invalidateSunOcclusionCache();
+ bumpChunkMeshes();
+
+ const view=minimapViewCoords();
+ const px=Math.floor(view.x);
+ const pz=Math.floor(view.z);
+ startMinimapBuild(px,pz);
+
+ while(minimapBuild){
+  const sliceStart=performance.now();
+  while(minimapBuild&&performance.now()-sliceStart<48){
+   tickMinimapBuild();
+  }
+  updateWorldLoadingProgressMinimap();
+  await new Promise(r=>requestAnimationFrame(r));
+ }
+
+ syncMinimapTerrainBitmap();
+ setWorldLoadingBarFill(1);
+ minimapLastWorldRev=minimapWorldRev;
+ minimapLastChunkCount=chunks.size;
+ minimapLastPx=Math.floor(player.x);
+ minimapLastPz=Math.floor(player.z);
+ minimapViewX=player.x;
+ minimapViewZ=player.z;
+ paintMinimapOverlay();
+}
+
+function showWorldLoading(title,hint){
+ $("worldLoadingTitle").textContent=title;
+ $("worldLoadingHint").textContent=
+  hint||
+  "Generating terrain — this may take a moment";
+ setWorldLoadingBarFill(0);
+ $("worldLoading").style.display="flex";
+ $("play").disabled=true;
+ $("load").disabled=true;
+}
+
+function hideWorldLoading(){
+ $("worldLoading").style.display="none";
+ updateSaveButtons();
+}
+
+async function runWorldBootstrap(title,hint,work,phaseLabel){
+ showWorldLoading(title,hint);
+ let ok=false;
+
+ try{
+  ok=!!(await work());
+  if(!ok)return false;
+
+  await completeWorldBootstrap(phaseLabel||title);
+
+  enterWorld();
+  return true;
+ }finally{
+  hideWorldLoading();
+ }
+}
+
+function showPointerLockPrompt(){
+ awaitingPointerLock=true;
+ $("pointerLockPrompt").style.display="flex";
+ $("hud").classList.add("awaitingPointerLock");
+ setTimeout(()=>$("pointerLockPrompt").focus(),0);
+}
+
+function hidePointerLockPrompt(){
+ awaitingPointerLock=false;
+ $("pointerLockPrompt").style.display="none";
+ $("hud").classList.remove("awaitingPointerLock");
+}
+
+function requestGamePointerLock(){
+ if(!running||minimapFullscreen||blockMenuOpen)return;
+ renderer.domElement.requestPointerLock?.();
+}
+
 function enterWorld(){
  running=true;
- paused=false;
+ everHadPointerLock=false;
+ paused=true;
 
  $("menu").style.display="none";
  $("pause").style.display="none";
@@ -5736,13 +6623,21 @@ function enterWorld(){
  updateHUD();
  updateMinimap(true);
 
- renderer.domElement.requestPointerLock?.();
+ showPointerLockPrompt();
  toast(
   survivalMode
    ?"Survival — mine blocks before you can place them!"
    :"Welcome to your mountain world!"
  );
 }
+
+$("pointerLockPrompt").addEventListener("click",requestGamePointerLock);
+$("pointerLockPrompt").addEventListener("keydown",e=>{
+ if(e.key==="Enter"||e.key===" "){
+  e.preventDefault();
+  requestGamePointerLock();
+ }
+});
 
 for(const btn of document.querySelectorAll(".modeOption")){
  btn.onclick=()=>{
@@ -5754,12 +6649,51 @@ for(const btn of document.querySelectorAll(".modeOption")){
  };
 }
 
-$("play").onclick=()=>{
- generateWorld();
- enterWorld();
+$("lockdoorDialogOk").onclick=()=>{
+ const code=$("lockdoorCodeInput").value;
+ const mode=lockdoorDialogMode;
+ const cell=lockdoorDialogCell;
+ hideLockdoorDialog();
+ if(mode==="set"&&cell){
+  finishPlaceLockdoor(cell.x,cell.y,cell.z,code);
+ }else if(mode==="unlock"&&cell){
+  tryUnlockLockdoorAt(cell.x,cell.y,cell.z,code);
+ }
 };
 
-$("load").onclick=loadWorld;
+$("lockdoorDialogCancel").onclick=()=>hideLockdoorDialog();
+
+$("lockdoorCodeInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  $("lockdoorDialogOk").click();
+ }else if(e.key==="Escape"){
+  e.preventDefault();
+  hideLockdoorDialog();
+ }
+});
+
+$("play").onclick=()=>{
+ runWorldBootstrap(
+  "MAKING WORLD…",
+  "Preparing terrain — this can take a little while",
+  ()=>{
+   generateWorld();
+   return true;
+  },
+  "Making world"
+ );
+};
+
+$("load").onclick=async ()=>{
+ const ok=await runWorldBootstrap(
+  "LOADING WORLD…",
+  "Reading your save file",
+  loadWorld,
+  "Loading world"
+ );
+ if(ok)toast("Mountain world loaded!");
+};
 $("save").onclick=saveWorld;
 $("savePause").onclick=saveWorld;
 $("minimapSave").onclick=saveWorld;
@@ -5773,6 +6707,9 @@ $("resume").onclick=resumeGame;
 $("menuBtn").onclick=()=>{
  running=false;
  paused=false;
+ awaitingPointerLock=false;
+ everHadPointerLock=false;
+ hidePointerLockPrompt();
  blockMenuOpen=false;
  setMinimapFullscreen(false);
  $("blockPicker").style.display="none";
@@ -5808,9 +6745,17 @@ function resumeGame(){
 
 document.addEventListener("pointerlockchange",()=>{
  if(document.pointerLockElement===renderer.domElement){
+  everHadPointerLock=true;
+  hidePointerLockPrompt();
   paused=false;
   $("pause").style.display="none";
- }else if(running&&!paused&&!minimapFullscreen&&!blockMenuOpen){
+ }else if(
+  running&&
+  !minimapFullscreen&&
+  !blockMenuOpen&&
+  !awaitingPointerLock&&
+  everHadPointerLock
+ ){
   paused=true;
   $("pause").style.display="flex";
  }
@@ -5963,9 +6908,20 @@ function getTarget(){
  raycaster.setFromCamera(rayNdc,camera);
 
  const candidates=getRaycastMeshes();
- if(!candidates.length)return null;
+ const hits=candidates.length
+  ?raycaster.intersectObjects(candidates,false)
+  :[];
 
- const hits=raycaster.intersectObjects(candidates,false);
+ const lockCell=findLockdoorOnRay(raycaster.far);
+ if(lockCell){
+  const hitDist=hits[0]?.distance??Infinity;
+
+  if(!hits.length||lockCell.distance<hitDist-.12){
+   const lockTarget=targetFromLockdoorCell(lockCell);
+   if(lockTarget)return lockTarget;
+  }
+ }
+
  if(!hits.length)return null;
 
  const hit=hits[0];
@@ -6495,13 +7451,59 @@ function setPlacedBlockScale(key,scale){
   if(index<0)continue;
 
   const s=Math.max(.001,scale);
-  dummy.position.set(block.x,block.y,block.z);
-  dummy.scale.set(s,s,s);
-  dummy.updateMatrix();
+  applyBlockInstanceMatrix(block,s);
   mesh.setMatrixAt(index,dummy.matrix);
   mesh.instanceMatrix.needsUpdate=true;
   if(scale>=.98)mesh.computeBoundingSphere();
   break;
+ }
+}
+
+const LOCKDOOR_CONFETTI_COLORS=[
+ 0xff5a5a,0xff8c42,0xffd84a,0x9cff8b,0x5ecbff,0x7eb0ff,0xff7eb9,0xc8a0ff,0xffffff
+];
+
+function spawnLockdoorConfetti(x,y,z){
+ for(let i=0;i<32;i++){
+  const color=
+   LOCKDOOR_CONFETTI_COLORS[
+    (Math.random()*LOCKDOOR_CONFETTI_COLORS.length)|0
+   ];
+  const mat=new THREE.MeshBasicMaterial({
+   color,
+   transparent:true,
+   opacity:.92,
+   depthWrite:false
+  });
+  const mesh=new THREE.Mesh(effectCubeGeometry,mat);
+  const sx=.07+Math.random()*.11;
+  const sy=.05+Math.random()*.09;
+  mesh.scale.set(sx,sy,sx*.55+Math.random()*.06);
+  mesh.position.set(
+   x+.5+(Math.random()-.5)*.8,
+   y+.35+Math.random()*.45,
+   z+.5+(Math.random()-.5)*.8
+  );
+  mesh.rotation.set(
+   Math.random()*Math.PI,
+   Math.random()*Math.PI,
+   Math.random()*Math.PI
+  );
+  scene.add(mesh);
+
+  blockEffects.push({
+   kind:"chip",
+   mesh,
+   material:mat,
+   age:0,
+   duration:.9+Math.random()*.5,
+   vx:(Math.random()-.5)*2.4,
+   vy:3.8+Math.random()*4.8,
+   vz:(Math.random()-.5)*2.4,
+   spinX:(Math.random()-.5)*16,
+   spinY:(Math.random()-.5)*16,
+   spinZ:(Math.random()-.5)*16
+  });
  }
 }
 
@@ -6865,7 +7867,12 @@ function spawnBreakEffect(x,y,z,type,opts={}){
   return;
  }
 
- const mat=materials[type]||stoneMat;
+ let mat=materials[type];
+ if(type==="number_block"){
+  const digit=opts.numberDigit??0;
+  mat=numberBlockMaterials[numberBlockMeshKey(digit)]?.[0];
+ }
+ if(!mat||Array.isArray(mat))mat=mat?.[0]||stoneMat;
 
  for(let i=0;i<11;i++){
   const chip=new THREE.Mesh(effectCubeGeometry,mat);
@@ -6956,6 +7963,7 @@ function updateBlockEffects(dt){
    e.mesh.rotation.z+=e.spinZ*dt;
 
    e.mesh.scale.setScalar(Math.max(0,1-t));
+   if(e.material)e.material.opacity=Math.max(0,.92*(1-t*.85));
 
   }else if(e.kind==="ring"){
    const scale=.55+t*3.6;
@@ -7244,6 +8252,11 @@ function placeBlock(opts){
  const silent=!!opts?.silent;
  const type=types[selected];
 
+ if(type==="clay"){
+  if(!silent)toast("Clay cannot be placed");
+  return;
+ }
+
  const stock=inventory[type];
  if(stock!==Infinity&&(stock||0)<=0){
   if(!silent)toast("No "+type+" blocks left!");
@@ -7333,6 +8346,20 @@ function placeBlock(opts){
   return;
  }
 
+ if(type==="lockdoor"){
+  if(!canPlace(x,y,z)){
+   if(!silent)toast("Cannot place a block there");
+   return;
+  }
+  showLockdoorDialog(
+   "set",
+   {x,y,z},
+   "SET LOCK CODE",
+   "Choose a numeric code for this lock door (1–8 digits)"
+  );
+  return;
+ }
+
  if(!canPlace(x,y,z)){
   if(!silent)toast("Cannot place a block there");
   return;
@@ -7361,7 +8388,8 @@ function addBlock(x,y,z,type,attach){
  setBlockData(
   x,y,z,type,
   type==="torch"?attach:undefined,
-  type==="window"?selectedWindowFrame:undefined
+  type==="window"?selectedWindowFrame:undefined,
+  type==="number_block"?selectedNumberBlockDigit:undefined
  );
  recordModification(x,y,z,type);
  invalidateSunOcclusionCache();
@@ -7373,6 +8401,8 @@ function addBlock(x,y,z,type,attach){
 
  if(!patchAddBlockMesh(x,y,z,type)){
   rebuildAt(x,z);
+ }else if(type==="bedrock"){
+  syncBedrockSeamsAround(x,y,z);
  }
 
  scheduleNeighborRebuilds(cx,cz);
@@ -7383,8 +8413,20 @@ function addBlock(x,y,z,type,attach){
 document.addEventListener("mousedown",e=>{
  if(document.pointerLockElement!==renderer.domElement||paused||minimapFullscreen)return;
 
- if(e.button===0)beginLeftMouseMining();
- else if(e.button===2)placeBlock();
+ if(e.button===0){
+  const target=getTarget();
+  if(target){
+   const x=Math.round(target.b.x);
+   const y=Math.round(target.b.y);
+   const z=Math.round(target.b.z);
+   if(getBlock(x,y,z)?.type==="lockdoor"){
+    if(handleLockdoorLeftClick(x,y,z))return;
+   }
+  }
+  beginLeftMouseMining();
+ }else if(e.button===2){
+  placeBlock();
+ }
 });
 
 document.addEventListener("mouseup",e=>{
@@ -7455,17 +8497,23 @@ function deleteSave(){
 function blockTypeToSaveCode(type){
  if(type==="bedrock")return SAVE_BLOCK_BEDROCK;
  if(REMOVED_BLOCK_TYPES.has(type))return SAVE_BLOCK_AIR;
- const code=PERSISTENT_TYPE_SAVE_CODE.get(type);
+ const legacy=PERSISTENT_TYPE_SAVE_CODE.get(type);
+ if(legacy!==undefined)return legacy;
+ const code=TYPE_SAVE_CODE.get(type);
  return code===undefined?SAVE_BLOCK_AIR:code;
 }
 
 function saveCodeToBlockType(code){
  if(code===SAVE_BLOCK_BEDROCK)return "bedrock";
  if(code===SAVE_BLOCK_AIR)return null;
- const type=SAVE_TYPES_LEGACY[code];
- if(!type||REMOVED_BLOCK_TYPES.has(type))return null;
- if(!types.includes(type))return null;
- return type;
+ const legacy=SAVE_TYPES_LEGACY[code];
+ if(legacy&&!REMOVED_BLOCK_TYPES.has(legacy)&&types.includes(legacy)){
+  return legacy==="clay"?"dirt":legacy;
+ }
+ for(const t of types){
+  if(TYPE_SAVE_CODE.get(t)===code)return t==="clay"?"dirt":t;
+ }
+ return null;
 }
 
 function clearChunkModificationRecords(cx,cz){
@@ -7484,16 +8532,19 @@ function clearChunkModificationRecords(cx,cz){
   modifiedBlocks.delete(key);
   modifiedTorchAttach.delete(key);
   modifiedWindowFrame.delete(key);
+  modifiedLockdoorMeta.delete(key);
+  modifiedNumberBlockDigit.delete(key);
  }
 }
 
-function packChunkColumnRle(out,lx,lz,column,extraTorchRuns,extraWindows){
+function packChunkColumnRle(out,lx,lz,column,extraTorchRuns,extraWindows,extraNumberDigits){
  let runStart=-1;
  let runCode=SAVE_BLOCK_AIR;
  let runLen=0;
  let runCount=0;
  const torchCode=PERSISTENT_TYPE_SAVE_CODE.get("torch");
  const windowCode=PERSISTENT_TYPE_SAVE_CODE.get("window");
+ const numberBlockCode=TYPE_SAVE_CODE.get("number_block");
 
  function flushRun(){
   if(runLen<=0)return;
@@ -7519,13 +8570,24 @@ function packChunkColumnRle(out,lx,lz,column,extraTorchRuns,extraWindows){
    }
    return;
   }
+  if(runCode===numberBlockCode){
+   for(let i=0;i<runLen;i++){
+    const yRel=runStart+i;
+    const digit=extraNumberDigits.get(`${lx},${lz},${yRel}`)??0;
+    extraNumberDigits.delete(`${lx},${lz},${yRel}`);
+    out.push(yRel,1,runCode);
+    out.push(digit&255);
+    runCount++;
+   }
+   return;
+  }
   out.push(runStart,runLen,runCode);
   runCount++;
  }
 
  for(let yRel=0;yRel<CHUNK_ARCHIVE_Y_COUNT;yRel++){
   const code=column[yRel];
-  if(code===torchCode||code===windowCode){
+  if(code===torchCode||code===windowCode||code===numberBlockCode){
    flushRun();
    runStart=yRel;
    runLen=1;
@@ -7560,6 +8622,7 @@ function packChunkArchive(cx,cz){
  const mounted=[];
  const extraTorchRuns=new Map();
  const extraWindows=new Map();
+ const extraNumberDigits=new Map();
  const columns=new Array(CHUNK*CHUNK);
 
  for(let lx=0;lx<CHUNK;lx++){
@@ -7595,6 +8658,11 @@ function packChunkArchive(cx,cz){
     extraTorchRuns.set(`${lx},${lz},${yRel}`,b.attach||{x:0,y:-1,z:0});
    }else if(b.type==="window"){
     extraWindows.set(`${lx},${lz},${yRel}`,b.windowFrame||modifiedWindowFrame.get(key)||"sapphire");
+   }else if(b.type==="number_block"){
+    extraNumberDigits.set(
+     `${lx},${lz},${yRel}`,
+     numberBlockDigitForBlock(b)|0
+    );
    }
   }
  }
@@ -7602,7 +8670,10 @@ function packChunkArchive(cx,cz){
  for(let lx=0;lx<CHUNK;lx++){
   for(let lz=0;lz<CHUNK;lz++){
    const colOut=[];
-   const runCount=packChunkColumnRle(colOut,lx,lz,columns[lx*CHUNK+lz],extraTorchRuns,extraWindows);
+   const runCount=packChunkColumnRle(
+    colOut,lx,lz,columns[lx*CHUNK+lz],
+    extraTorchRuns,extraWindows,extraNumberDigits
+   );
    body.push(lx,lz,runCount);
    for(let i=0;i<colOut.length;i++)body.push(colOut[i]);
   }
@@ -7652,6 +8723,7 @@ function unpackChunkArchive(cx,cz,bytes){
  const bodyEnd=off+bodyLen;
  const torchCode=PERSISTENT_TYPE_SAVE_CODE.get("torch");
  const windowCode=PERSISTENT_TYPE_SAVE_CODE.get("window");
+ const numberBlockCode=TYPE_SAVE_CODE.get("number_block");
 
  spatialCacheBatchBegin();
 
@@ -7681,6 +8753,9 @@ function unpackChunkArchive(cx,cz,bytes){
      const frameCode=bytes[off++];
      const frame=WINDOW_FRAMES[frameCode]||"sapphire";
      setBlockData(x,y,z,type,undefined,frame);
+    }else if(code===numberBlockCode){
+     const digit=bytes[off++];
+     setBlockData(x,y,z,type,undefined,undefined,digit);
     }else{
      setBlockData(x,y,z,type);
     }
@@ -8059,6 +9134,8 @@ function writeArchiveU8(value){
 function encodeChunkModificationsBlob(){
  const torchCode=PERSISTENT_TYPE_SAVE_CODE.get("torch");
  const windowCode=PERSISTENT_TYPE_SAVE_CODE.get("window");
+ const lockdoorCode=TYPE_SAVE_CODE.get("lockdoor");
+ const numberBlockCode=TYPE_SAVE_CODE.get("number_block");
  const chunkGroups=[];
 
  for(const [ck,edits] of modifiedByChunk){
@@ -8110,6 +9187,20 @@ function encodeChunkModificationsBlob(){
      modifiedWindowFrame.get(key)||
      "sapphire";
     rec.push(WINDOW_FRAME_SAVE_CODE.get(frame)??1);
+   }else if(code===lockdoorCode){
+    const meta=modifiedLockdoorMeta.get(key)||{
+     code:"0000",
+     open:false
+    };
+    const codeStr=normalizeLockdoorCode(meta.code)||"0000";
+    const codeBytes=new TextEncoder().encode(codeStr);
+    rec.push(meta.open?1:0,codeBytes.length);
+    for(const byte of codeBytes)rec.push(byte);
+   }else if(code===numberBlockCode){
+    const b=blocks.get(key);
+    const digit=
+     (b?numberBlockDigitForBlock(b):modifiedNumberBlockDigit.get(key))??0;
+    rec.push(digit&255);
    }
 
    records.push(new Uint8Array(rec));
@@ -8159,6 +9250,8 @@ function decodeChunkModificationsBlob(bytes){
  let off=4;
  const torchCode=PERSISTENT_TYPE_SAVE_CODE.get("torch");
  const windowCode=PERSISTENT_TYPE_SAVE_CODE.get("window");
+ const lockdoorCode=TYPE_SAVE_CODE.get("lockdoor");
+ const numberBlockCode=TYPE_SAVE_CODE.get("number_block");
 
  for(let c=0;c<chunkCount;c++){
   if(off+6>bytes.length)break;
@@ -8188,6 +9281,17 @@ function decodeChunkModificationsBlob(bytes){
      readArchiveI8(bytes[off++])
     );
    }else if(code===windowCode){
+    if(off+1>bytes.length)break;
+    entry.push(bytes[off++]);
+   }else if(code===lockdoorCode){
+    if(off+2>bytes.length)break;
+    const open=bytes[off++]===1;
+    const len=bytes[off++];
+    if(off+len>bytes.length)break;
+    const codeStr=new TextDecoder().decode(bytes.subarray(off,off+len));
+    off+=len;
+    entry.push({lockdoorOpen:open,lockdoorCode:normalizeLockdoorCode(codeStr)||"0000"});
+   }else if(code===numberBlockCode){
     if(off+1>bytes.length)break;
     entry.push(bytes[off++]);
    }
@@ -8265,7 +9369,8 @@ function decodeSaveV12Blob(bytes){
   modifiedChunks,
   mapPins:split.pins,
   survivalMode:!!gameFooter?.survivalMode,
-  inventory:gameFooter?.inventory||null
+  inventory:gameFooter?.inventory||null,
+  lockdoors:null
  };
 }
 
@@ -8288,6 +9393,19 @@ function registerModificationImport(key,type,extra){
 
  if(type==="window"&&typeof extra==="string"&&WINDOW_FRAMES.includes(extra)){
   modifiedWindowFrame.set(key,extra);
+ }
+
+ if(type==="lockdoor"){
+  const meta=extra&&typeof extra==="object"?extra:null;
+  modifiedLockdoorMeta.set(key,{
+   code:normalizeLockdoorCode(meta?.lockdoorCode??meta?.code)||"0000",
+   open:!!(meta?.lockdoorOpen??meta?.open)
+  });
+ }
+
+ if(type==="number_block"){
+  const digit=typeof extra==="number"?extra:0;
+  modifiedNumberBlockDigit.set(key,Math.max(0,Math.min(9,digit|0)));
  }
 
 }
@@ -8331,6 +9449,13 @@ function serializeModifiedChunksForSave(){
       "sapphire";
      entry.push(WINDOW_FRAME_SAVE_CODE.get(frame)??1);
     }
+
+    if(type==="number_block"){
+     const b=blocks.get(key);
+     const digit=
+      (b?numberBlockDigitForBlock(b):modifiedNumberBlockDigit.get(key))??0;
+     entry.push(digit);
+    }
    }
 
    list.push(entry.join(","));
@@ -8367,7 +9492,8 @@ function normalizeLoadedSave(data){
    ]),
    mapPins:data.mapPins||null,
    survivalMode:!!data.survival,
-   inventory:Array.isArray(data.inv)?data.inv:null
+   inventory:Array.isArray(data.inv)?data.inv:null,
+   lockdoors:Array.isArray(data.lockdoors)?data.lockdoors:null
   };
  }
 
@@ -8422,7 +9548,9 @@ function snapshotModificationPersistState(){
   modifiedByChunk:cloneMapOfMaps(modifiedByChunk),
   modifiedBlocks:new Map(modifiedBlocks),
   modifiedTorchAttach:new Map(modifiedTorchAttach),
-  modifiedWindowFrame:new Map(modifiedWindowFrame)
+  modifiedWindowFrame:new Map(modifiedWindowFrame),
+  modifiedLockdoorMeta:new Map(modifiedLockdoorMeta),
+  modifiedNumberBlockDigit:new Map(modifiedNumberBlockDigit)
  };
 }
 
@@ -8456,6 +9584,18 @@ function restoreModificationPersistState(snap){
  for(const [key,value]of snap.modifiedWindowFrame){
   modifiedWindowFrame.set(key,value);
  }
+
+ modifiedLockdoorMeta.clear();
+
+ for(const [key,value]of snap.modifiedLockdoorMeta){
+  modifiedLockdoorMeta.set(key,value);
+ }
+
+ modifiedNumberBlockDigit.clear();
+
+ for(const [key,value]of snap.modifiedNumberBlockDigit){
+  modifiedNumberBlockDigit.set(key,value);
+ }
 }
 
 function serializeMapPinsForSave(){
@@ -8475,6 +9615,9 @@ function buildSavePayloadV10Object(){
   payload.survival=1;
   payload.inv=serializeInventoryForSave();
  }
+
+ const lockdoors=serializeLockdoorsForSave();
+ if(lockdoors.length)payload.lockdoors=lockdoors;
 
  return payload;
 }
@@ -8575,6 +9718,10 @@ function importChunkModifications(groups){
     extra=[entry[4],entry[5],entry[6]];
    }else if(type==="window"&&entry.length>4){
     extra=WINDOW_FRAMES[entry[4]]||"sapphire";
+   }else if(type==="lockdoor"&&entry[4]&&typeof entry[4]==="object"){
+    extra=entry[4];
+   }else if(type==="number_block"&&entry.length>4){
+    extra=entry[4];
    }
 
    registerModificationImport(key,type,extra);
@@ -8631,7 +9778,7 @@ async function loadWorld(){
 
   if(!raw){
    toast("No saved mountain world found");
-   return;
+   return false;
   }
 
   let data;
@@ -8639,24 +9786,24 @@ async function loadWorld(){
   if(raw.startsWith(SAVE_V12_PREFIX)){
    if(typeof DecompressionStream==="undefined"){
     toast("Could not load saved world");
-    return;
+    return false;
    }
    const bytes=await inflateBase64ToBytes(raw.slice(SAVE_V12_PREFIX.length));
    data=decodeSaveV12Blob(bytes);
    if(!data){
     toast("Could not load saved world");
-    return;
+    return false;
    }
   }else if(raw.startsWith(SAVE_V11_PREFIX)){
    if(typeof DecompressionStream==="undefined"){
     toast("Could not load saved world");
-    return;
+    return false;
    }
    const bytes=await inflateBase64ToBytes(raw.slice(SAVE_V11_PREFIX.length));
    data=decodeSaveV11Blob(bytes);
    if(!data){
     toast("Could not load saved world");
-    return;
+    return false;
    }
    worldSeed=data.seed||37219;
    syncAllChunkModificationsBeforeSave();
@@ -8671,7 +9818,7 @@ async function loadWorld(){
    if(raw.startsWith(SAVE_COMPRESS_PREFIX)){
     if(typeof DecompressionStream==="undefined"){
      toast("Could not load saved world");
-     return;
+     return false;
     }
     json=await inflateBase64ToText(raw.slice(SAVE_COMPRESS_PREFIX.length));
    }
@@ -8687,6 +9834,7 @@ async function loadWorld(){
   chunks.clear();
   resetSpatialCaches();
   clearAllTorchVisuals();
+  clearAllLockdoorOutlineVisuals();
   placeAnimationKeys.clear();
  blockEffects.splice(0,blockEffects.length);
  clearFootprints();
@@ -8723,6 +9871,8 @@ async function loadWorld(){
   }else if(data.modified){
    importLegacyModifiedList(data.modified);
   }
+
+  if(data.lockdoors)applyLockdoorsFromSave(data.lockdoors);
 
   if(data.player){
    player.x=THREE.MathUtils.clamp(data.player.x,-WORLD_LIMIT,WORLD_LIMIT);
@@ -8761,25 +9911,22 @@ async function loadWorld(){
 
   activeChunkJob=null;
   activeMeshRebuildJob=null;
-  const [cx,cz]=chunkCoords(player.x,player.z);
-  generateChunkSync(cx,cz);
-  updateStreaming(true);
   syncCloudAnchor();
   for(const key of gameSaveStorageKeys()){
    if(key!==SAVE_KEY)localStorage.removeItem(key);
   }
 
-  enterWorld();
-
-  toast("Mountain world loaded!");
+  return true;
 
  }catch(e){
   console.error(e);
   toast("Could not load saved world");
+  return false;
  }
 }
 
 const clouds=new THREE.Group();
+clouds.matrixAutoUpdate=false;
 scene.add(clouds);
 
 const cloudMat=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -8800,7 +9947,7 @@ for(let i=0;i<16;i++){
 
  g.position.set(
   (i%4)*35-50,
-  36+(i%3)*3,
+  CLOUD_BASE_Y+(i%3)*3,
   Math.floor(i/4)*35-50
  );
 
@@ -8823,6 +9970,7 @@ function syncCloudAnchor(){
  lastCloudPlayerX=player.x;
  lastCloudPlayerZ=player.z;
  clouds.position.set(cloudAnchorX,0,cloudAnchorZ);
+ clouds.updateMatrix();
 }
 
 function updateClouds(dt){
@@ -8833,6 +9981,7 @@ function updateClouds(dt){
  lastCloudPlayerX=player.x;
  lastCloudPlayerZ=player.z;
  clouds.position.set(cloudAnchorX,0,cloudAnchorZ);
+ clouds.updateMatrix();
 
  const wrap=92;
 
@@ -10154,6 +11303,8 @@ function applyCamera(blendX,blendY,blendZ,dt,simDy=0){
   applyViewRotation();
   setEyePosition(blendX,blendY,blendZ,camera.position);
  }
+
+ applyExplosionScreenShake();
 }
 
 function animate(){
@@ -10170,6 +11321,7 @@ function animate(){
   updateBlockEffects(displayDt);
   updateFootprints(displayDt);
   updateTorchFlicker(clock.elapsedTime);
+  updateExplosionScreenShake(displayDt);
  }
 
  if(running&&!paused){
@@ -10204,6 +11356,15 @@ function animate(){
   minimapViewZ=blendZ;
 
   applyCamera(blendX,blendY,blendZ,displayDt,simDy);
+
+  const refreshTarget=
+   leftMouseMining||clock.elapsedTime-lastTargetUpdate>.06;
+  if(refreshTarget){
+   if(!leftMouseMining)lastTargetUpdate=clock.elapsedTime;
+   frameTargetAt=-1;
+   getFrameTarget();
+  }
+
   updateTntFuseHold(rawDt);
   updateTntChain(rawDt);
 
@@ -10213,10 +11374,8 @@ function animate(){
   updateHUD();
   updateMinimap();
 
-  if(clock.elapsedTime-lastTargetUpdate>.06){
-   lastTargetUpdate=clock.elapsedTime;
-   frameTargetAt=-1;
-   const target=getFrameTarget();
+  if(refreshTarget){
+   const target=frameTarget;
 
    initSelectionOutline();
 
@@ -10242,16 +11401,14 @@ function animate(){
 
  flashlight.intensity=handLightOn?30:0;
 
- // Keep the flashlight aimed at the current view every frame.
- flashlight.position.copy(camera.position);
-
- camera.getWorldDirection(flashlightDirection);
-
- flashlight.target.position
-  .copy(camera.position)
-  .addScaledVector(flashlightDirection,18);
-
- if(handLightOn)flashlight.target.updateMatrixWorld();
+ if(handLightOn){
+  flashlight.position.copy(camera.position);
+  camera.getWorldDirection(flashlightDirection);
+  flashlight.target.position
+   .copy(camera.position)
+   .addScaledVector(flashlightDirection,18);
+  flashlight.target.updateMatrixWorld();
+ }
 
  positionSunInSky();
 
