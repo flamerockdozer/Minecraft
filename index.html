@@ -15,12 +15,12 @@ body{margin:0;overflow:hidden;background:#83ceff;color:white;-webkit-font-smooth
 canvas{display:block}
 button{cursor:pointer;border:0;border-radius:6px;padding:11px 15px;background:#65d65b;color:white;font-weight:bold;font-size:14px;box-shadow:0 4px #348c36}
 button:hover{filter:brightness(1.12)}
-#menu,#pause,#worldLoading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c31a6,#071c31e8)}
+#pause,#worldLoading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c31a6,#071c31e8)}
+#menu{position:fixed;inset:0;z-index:10;display:flex;align-items:safe center;justify-content:center;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:linear-gradient(#071c31a6,#071c31e8);animation:menuBackdropIn 1.4s ease-out both}
 @keyframes menuBackdropIn{from{opacity:0}to{opacity:1}}
 @keyframes menuPanelIn{from{opacity:0;transform:translateY(28px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes menuTitleIn{from{opacity:0;letter-spacing:.12em}to{opacity:1;letter-spacing:.03em}}
-#menu{animation:menuBackdropIn 1.4s ease-out both}
-#menu>.panel{animation:menuPanelIn 1.85s cubic-bezier(.22,1,.36,1) .25s both}
+#menu>.panel{flex-shrink:0;animation:menuPanelIn 1.85s cubic-bezier(.22,1,.36,1) .25s both}
 #worldLoading{display:none;z-index:25;flex-direction:column;gap:20px;background:linear-gradient(#071c31d8,#071c31ee);pointer-events:auto}
 #worldLoading .loadingStack{width:min(92%,320px);text-align:center}
 #worldLoading h2{margin:0;color:#9cff8b;font-size:26px;letter-spacing:2px;font-weight:bold}
@@ -58,7 +58,7 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 .brandOrbStick{width:26px;height:8px}
 .brandOrbStick-s{width:20px;height:7px;margin-top:-3px}
 .brandOrbStick-l{width:32px;height:9px;margin-top:-5px}
-.brandLogo{position:absolute;left:50%;top:50%;z-index:2;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:156px;height:156px;margin:0;padding:11px 10px 10px;box-sizing:border-box;border:2px solid #ffffff40;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 28%,#264f78 0%,#132a45 42%,#0c1a2e 100%);box-shadow:0 5px 0 #081018,0 0 26px #9cff8b1f,inset 0 0 0 3px #2d5a3d88,inset 0 1px 0 #ffffff22}
+.brandLogo{position:absolute;left:50%;top:50%;z-index:4;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:156px;height:156px;margin:0;padding:11px 10px 10px;box-sizing:border-box;border:2px solid #ffffff40;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 28%,#264f78 0%,#132a45 42%,#0c1a2e 100%);box-shadow:0 5px 0 #081018,0 0 26px #9cff8b1f,inset 0 0 0 3px #2d5a3d88,inset 0 1px 0 #ffffff22}
 .brandLogoMark{width:52px;height:32px;flex-shrink:0;filter:drop-shadow(0 2px 1px #0a1520aa)}
 .brandLogoStack{display:flex;flex-direction:column;align-items:center;line-height:1}
 .brandLogoWordmark{font-size:10px;font-weight:700;letter-spacing:.04em;text-align:center;line-height:1.35}
@@ -66,6 +66,9 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 .brandLogoWordmark .br-letter{color:var(--c);-webkit-text-stroke:1px #0a1520;text-shadow:0 2px 0 #0a1520}
 .brandLogoWordmark .br-games{display:block;margin-top:2px;color:#f0f8ff;-webkit-text-stroke:1px #243b55;text-shadow:0 2px 0 #0a1520,0 0 12px #a8d9ff55}
 .brandLogoSub{margin-top:3px;width:100%;box-sizing:border-box;padding-left:.42em;font-size:8px;font-weight:700;letter-spacing:.28em;text-align:center;text-transform:uppercase;color:#8ec5f0;opacity:.95}
+.brandLogoFlowers{position:absolute;inset:0;z-index:3;pointer-events:none}
+.brandLogoFlower{position:absolute;left:50%;top:50%;width:16px;height:22px;margin:-11px 0 0 -8px;transform-origin:8px 20px;transform:rotate(var(--a)) translateY(calc(-1 * var(--r,70px)));image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(0 1px 0 #0a152066);animation:brandFlowerSway 3.8s ease-in-out var(--sway,0s) infinite}
+@keyframes brandFlowerSway{0%,100%{margin-left:-8px;transform:rotate(var(--a)) translateY(calc(-1 * var(--r,70px))) rotate(-6deg)}50%{margin-left:-8px;transform:rotate(var(--a)) translateY(calc(-1 * var(--r,70px))) rotate(6deg)}}
 #hud{display:none;position:fixed;inset:0;pointer-events:none}
 #topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .badge{background:#10263ddc;border:1px solid #ffffff55;border-radius:8px;padding:9px 12px;font-size:12px}
@@ -160,6 +163,7 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
  .brandOrbArt{margin-top:-3px;--r:71px}
  .brandLogoWordmark{font-size:10px}
  .brandLogoMark{width:46px;height:28px}
+ .brandLogoFlower{width:14px;height:19px;transform-origin:7px 17px;margin:-9.5px 0 0 -7px}
  .slot{width:42px;height:50px}
  .swatch{width:22px;height:22px}
  #help{font-size:6px;bottom:152px;padding:3px 5px;max-width:150px;line-height:1.22}
@@ -286,6 +290,21 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
     <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:318.75deg;--tilt:-37deg;--r:77px" viewBox="-4 0 17 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="13" height="2" fill="#67bd43"/><rect x="1" y="1" width="7" height="1" fill="#7bc951"/></svg>
     <svg class="brandOrbArt brandOrbStick" style="--a:333.75deg;--tilt:-35deg;--r:77px" viewBox="-4 0 23 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="19" height="2" fill="#67bd43"/><rect x="1" y="1" width="13" height="1" fill="#7bc951"/></svg>
     <svg class="brandOrbArt brandOrbStick brandOrbStick-s" style="--a:348.75deg;--tilt:19deg;--r:77px" viewBox="-4 0 20 6" shape-rendering="crispEdges"><rect x="-4" y="1" width="4" height="4" fill="#3f9428"/><rect x="0" y="2" width="16" height="2" fill="#67bd43"/><rect x="1" y="1" width="10" height="1" fill="#7bc951"/></svg>
+   </div>
+   <div class="brandLogoFlowers" aria-hidden="true">
+    <svg class="brandLogoFlower" style="--a:52deg;--r:71px;--sway:.1s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="2" y="8" width="2" height="2" fill="#58b935"/><rect x="6" y="7" width="2" height="2" fill="#58b935"/><rect x="3" y="1" width="2" height="2" fill="#ff85b3"/><rect x="5" y="1" width="2" height="2" fill="#ff85b3"/><rect x="4" y="0" width="2" height="2" fill="#ff85b3"/><rect x="4" y="2" width="2" height="2" fill="#ff85b3"/><rect x="4" y="1" width="2" height="2" fill="#ffd93d"/></svg>
+    <svg class="brandLogoFlower" style="--a:68deg;--r:70px;--sway:.55s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="6" width="2" height="8" fill="#3a8a32"/><rect x="3" y="9" width="2" height="2" fill="#4cb842"/><rect x="2" y="2" width="2" height="2" fill="#fff5a8"/><rect x="4" y="1" width="2" height="2" fill="#fff5a8"/><rect x="6" y="2" width="2" height="2" fill="#fff5a8"/><rect x="3" y="3" width="2" height="2" fill="#fff5a8"/><rect x="5" y="3" width="2" height="2" fill="#fff5a8"/><rect x="4" y="2" width="2" height="2" fill="#ffb347"/></svg>
+    <svg class="brandLogoFlower" style="--a:82deg;--r:72px;--sway:1.1s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="6" y="8" width="2" height="2" fill="#67bd43"/><rect x="3" y="1" width="2" height="2" fill="#c77dff"/><rect x="5" y="1" width="2" height="2" fill="#c77dff"/><rect x="4" y="0" width="2" height="2" fill="#c77dff"/><rect x="4" y="2" width="2" height="2" fill="#c77dff"/><rect x="4" y="1" width="2" height="2" fill="#f0f8ff"/></svg>
+    <svg class="brandLogoFlower" style="--a:98deg;--r:71px;--sway:.35s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="6" width="2" height="8" fill="#35882e"/><rect x="2" y="9" width="2" height="2" fill="#58b935"/><rect x="2" y="2" width="2" height="2" fill="#ff6b9d"/><rect x="6" y="2" width="2" height="2" fill="#ff6b9d"/><rect x="4" y="1" width="2" height="2" fill="#ff6b9d"/><rect x="3" y="3" width="2" height="2" fill="#ff6b9d"/><rect x="5" y="3" width="2" height="2" fill="#ff6b9d"/><rect x="4" y="2" width="2" height="2" fill="#fff59d"/></svg>
+    <svg class="brandLogoFlower" style="--a:112deg;--r:70px;--sway:1.65s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="3" y="8" width="2" height="2" fill="#4cb842"/><rect x="3" y="2" width="2" height="2" fill="#5ec8ff"/><rect x="5" y="2" width="2" height="2" fill="#5ec8ff"/><rect x="4" y="1" width="2" height="2" fill="#5ec8ff"/><rect x="4" y="3" width="2" height="2" fill="#5ec8ff"/><rect x="4" y="2" width="2" height="2" fill="#e8f4ff"/></svg>
+    <svg class="brandLogoFlower" style="--a:128deg;--r:72px;--sway:.85s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="6" width="2" height="8" fill="#3a8a32"/><rect x="5" y="9" width="2" height="2" fill="#67bd43"/><rect x="2" y="1" width="2" height="2" fill="#ff9f43"/><rect x="4" y="0" width="2" height="2" fill="#ff9f43"/><rect x="6" y="1" width="2" height="2" fill="#ff9f43"/><rect x="3" y="3" width="2" height="2" fill="#ff9f43"/><rect x="5" y="3" width="2" height="2" fill="#ff9f43"/><rect x="4" y="2" width="2" height="2" fill="#ffe066"/></svg>
+    <svg class="brandLogoFlower" style="--a:232deg;--r:71px;--sway:1.25s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="6" y="7" width="2" height="2" fill="#58b935"/><rect x="3" y="1" width="2" height="2" fill="#ff85b3"/><rect x="5" y="1" width="2" height="2" fill="#ff85b3"/><rect x="4" y="0" width="2" height="2" fill="#ff85b3"/><rect x="4" y="2" width="2" height="2" fill="#ff85b3"/><rect x="4" y="1" width="2" height="2" fill="#ffd93d"/></svg>
+    <svg class="brandLogoFlower" style="--a:248deg;--r:70px;--sway:.2s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="6" width="2" height="8" fill="#35882e"/><rect x="2" y="8" width="2" height="2" fill="#4cb842"/><rect x="2" y="2" width="2" height="2" fill="#e8f8ff"/><rect x="6" y="2" width="2" height="2" fill="#e8f8ff"/><rect x="4" y="1" width="2" height="2" fill="#e8f8ff"/><rect x="3" y="3" width="2" height="2" fill="#e8f8ff"/><rect x="5" y="3" width="2" height="2" fill="#e8f8ff"/><rect x="4" y="2" width="2" height="2" fill="#ffeb3b"/></svg>
+    <svg class="brandLogoFlower" style="--a:264deg;--r:72px;--sway:1.45s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="3" y="9" width="2" height="2" fill="#67bd43"/><rect x="3" y="2" width="2" height="2" fill="#9b59b6"/><rect x="5" y="2" width="2" height="2" fill="#9b59b6"/><rect x="4" y="1" width="2" height="2" fill="#9b59b6"/><rect x="4" y="3" width="2" height="2" fill="#9b59b6"/><rect x="4" y="2" width="2" height="2" fill="#f3e5f5"/></svg>
+    <svg class="brandLogoFlower" style="--a:280deg;--r:71px;--sway:.7s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="6" width="2" height="8" fill="#3a8a32"/><rect x="5" y="8" width="2" height="2" fill="#58b935"/><rect x="2" y="1" width="2" height="2" fill="#ff6b9d"/><rect x="6" y="1" width="2" height="2" fill="#ff6b9d"/><rect x="4" y="0" width="2" height="2" fill="#ff6b9d"/><rect x="3" y="3" width="2" height="2" fill="#ff6b9d"/><rect x="5" y="3" width="2" height="2" fill="#ff6b9d"/><rect x="4" y="2" width="2" height="2" fill="#fff59d"/></svg>
+    <svg class="brandLogoFlower" style="--a:296deg;--r:70px;--sway:1.9s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="2" y="7" width="2" height="2" fill="#4cb842"/><rect x="3" y="1" width="2" height="2" fill="#ff9f43"/><rect x="5" y="1" width="2" height="2" fill="#ff9f43"/><rect x="4" y="0" width="2" height="2" fill="#ff9f43"/><rect x="4" y="2" width="2" height="2" fill="#ff9f43"/><rect x="4" y="1" width="2" height="2" fill="#ffe066"/></svg>
+    <svg class="brandLogoFlower" style="--a:312deg;--r:72px;--sway:.45s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="6" width="2" height="8" fill="#35882e"/><rect x="6" y="9" width="2" height="2" fill="#67bd43"/><rect x="2" y="2" width="2" height="2" fill="#c77dff"/><rect x="6" y="2" width="2" height="2" fill="#c77dff"/><rect x="4" y="1" width="2" height="2" fill="#c77dff"/><rect x="3" y="3" width="2" height="2" fill="#c77dff"/><rect x="5" y="3" width="2" height="2" fill="#c77dff"/><rect x="4" y="2" width="2" height="2" fill="#f0f8ff"/></svg>
+    <svg class="brandLogoFlower" style="--a:328deg;--r:71px;--sway:1.15s" viewBox="0 0 10 14" shape-rendering="crispEdges"><rect x="4" y="5" width="2" height="9" fill="#3f9428"/><rect x="3" y="8" width="2" height="2" fill="#58b935"/><rect x="3" y="2" width="2" height="2" fill="#5ec8ff"/><rect x="5" y="2" width="2" height="2" fill="#5ec8ff"/><rect x="4" y="1" width="2" height="2" fill="#5ec8ff"/><rect x="4" y="3" width="2" height="2" fill="#5ec8ff"/><rect x="4" y="2" width="2" height="2" fill="#e3f2fd"/></svg>
    </div>
    <div class="brandLogo" aria-label="Rainbow Games production">
    <svg class="brandLogoMark" viewBox="0 0 44 26" aria-hidden="true">
@@ -474,11 +493,16 @@ const camera=new THREE.PerspectiveCamera(VIEW_FOV,innerWidth/innerHeight,.1,246)
 camera.rotation.order="YXZ";
 
 const renderer=new THREE.WebGLRenderer({
- antialias:false,
- powerPreference:"high-performance"
+ antialias:true,
+ alpha:false,
+ stencil:false,
+ depth:true,
+ powerPreference:"high-performance",
+ desynchronized:true
 });
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+renderer.domElement.style.touchAction="none";
 renderer.shadowMap.enabled=false;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.sortObjects=false;
@@ -1817,7 +1841,7 @@ function explodeTreeAt(ox,oy,oz){
  }
 
  spawnExplosionEffect(ox,oy,oz);
- playExplosionSound();
+ playExplosionSound(ox,oy,oz);
  triggerExplosionScreenShake(ox,oy,oz);
 
  giveExplosionDrops(explosionDrops);
@@ -1964,7 +1988,7 @@ function explodeAt(ox,oy,oz,chain){
  }
 
  spawnExplosionEffect(ox,oy,oz);
- playExplosionSound();
+ playExplosionSound(ox,oy,oz);
  triggerExplosionScreenShake(ox,oy,oz);
 
  const pdx=player.x-ox;
@@ -2008,11 +2032,11 @@ function applySurvivalUnlimitedSpecials(){
 }
 
 function giveMinedBlock(type){
- if(!survivalMode)return;
  if(!types.includes(type))return;
+ lastMinedBlockType=type;
+ if(!survivalMode)return;
  if(SPECIAL_BLOCK_TYPES.includes(type))return;
  inventory[type]=(inventory[type]||0)+1;
- lastMinedBlockType=type;
 }
 
 function recordExplosionDrop(dropCounts,type){
@@ -2071,7 +2095,7 @@ function updateBlockStockHud(){
  const wrap=$("blockStockHud");
  if(!wrap)return;
 
- if(!survivalMode||!running){
+ if(!running){
   if(blockStockHudCacheKey!=="hidden"){
    blockStockHudCacheKey="hidden";
    wrap.style.display="none";
@@ -2088,8 +2112,8 @@ function updateBlockStockHud(){
  }
 
  const type=lastMinedBlockType;
- const stock=inventory[type];
- const cacheKey=`${type}|${stock===Infinity?"∞":stock||0}`;
+ const stock=survivalMode?(inventory[type]??0):Infinity;
+ const cacheKey=`${survivalMode?1:0}|${type}|${stock===Infinity?"∞":stock||0}`;
 
  if(cacheKey===blockStockHudCacheKey)return;
  blockStockHudCacheKey=cacheKey;
@@ -2134,7 +2158,7 @@ function mineBlockAt(x,y,z,breakTypeHint){
  if(torchByBlockKey.has(mountKey)){
   spawnBreakEffect(x,y,z,"torch");
   removeTorchMount(x,y,z);
-  playMinePop("torch");
+  playMinePop("torch",x,y,z);
 
   giveMinedBlock("torch");
 
@@ -2160,7 +2184,7 @@ function mineBlockAt(x,y,z,breakTypeHint){
  const removed=removeBlockData(x,y,z);
  if(!removed)return;
 
- playMinePop(removed.type);
+ playMinePop(removed.type,x,y,z);
 
  giveMinedBlock(removed.type);
 
@@ -2198,7 +2222,7 @@ function mineTntBlock(x,y,z){
  const removed=removeBlockData(x,y,z);
  if(!removed)return;
 
- playMinePop("tnt");
+ playMinePop("tnt",x,y,z);
 
  giveMinedBlock("tnt");
 
@@ -2390,7 +2414,7 @@ function getRaycastMeshes(){
   raycastCamChunkZ=ccz;
   raycastMeshes.length=0;
 
-  const rayChunkRadius=2;
+  const rayChunkRadius=isUsingBinoculars()?4:2;
 
   for(let dcx=-rayChunkRadius;dcx<=rayChunkRadius;dcx++){
    for(let dcz=-rayChunkRadius;dcz<=rayChunkRadius;dcz++){
@@ -2403,6 +2427,7 @@ function getRaycastMeshes(){
   }
 
   for(const entry of torchVisuals.values()){
+   entry.hitMesh.updateWorldMatrix(true,false);
    raycastMeshes.push(entry.hitMesh);
   }
  }
@@ -2809,6 +2834,7 @@ function undergroundDarkness(){
 function resetUndergroundDarknessState(){
  cachedUndergroundDark=0;
  skylightSampleBlockKey="";
+ outdoorExposureAudio=1;
 }
 
 const REGION_SIZE=64;
@@ -3214,6 +3240,9 @@ function updateTorchFlicker(t){
 }
 
 function setBlockData(x,y,z,type,attach,windowFrame,numberDigit){
+ x=Math.round(x);
+ y=Math.round(y);
+ z=Math.round(z);
  if(y<BOTTOM||y>MAX_HEIGHT||!inWorld(x,z))return;
  if(y===BOTTOM&&type!=="bedrock")return;
  if(type==="door")return;
@@ -3728,6 +3757,8 @@ function columnSurfaceY(x,z){
  return pool?pool.surfaceY:h;
 }
 
+const SUBSURFACE_DIRT_DEPTH=7;
+
 function fillChunkColumn(x,z){
  if(!inWorld(x,z))return;
 
@@ -3744,8 +3775,9 @@ function fillChunkColumn(x,z){
  }else{
   const subsurf=pool?.moltenShell?"stone":"dirt";
 
-  for(let y=BOTTOM+1;y<topY-3;y++)setBlockData(x,y,z,"stone");
-  for(let y=Math.max(BOTTOM+1,topY-3);y<topY;y++)setBlockData(x,y,z,subsurf);
+  const dirtTop=topY-SUBSURFACE_DIRT_DEPTH;
+  for(let y=BOTTOM+1;y<dirtTop;y++)setBlockData(x,y,z,"stone");
+  for(let y=Math.max(BOTTOM+1,dirtTop);y<topY;y++)setBlockData(x,y,z,subsurf);
 
   if(pool){
    setBlockData(x,topY,z,pool.topBlock||pool.fluid);
@@ -4155,7 +4187,10 @@ function rebuildChunksRevealedByMine(x,y,z,removed){
  const patchOpts={animate:false,deferBump:true};
 
  if(removed.type!=="torch"&&removed.type!=="door"){
-  if(!patchRemoveBlockMesh(removed,patchOpts)){
+  if(
+   !patchRemoveBlockMesh(removed,patchOpts)&&
+   chunks.get(mck)
+  ){
    rebuildChunk(mcx,mcz);
   }
  }
@@ -4480,7 +4515,7 @@ function finishPlaceLockdoor(x,y,z,code){
  ensureLockdoorSupportBlock(x,y,z);
  if(addBlock(x,y,z,type)){
   spawnPlaceEffect(x,y,z,type);
-  playPlacePop(type);
+  playPlacePop(type,x,y,z);
   if(stock!==Infinity)inventory[type]--;
   updateBlockPicker();
   toast("Lock door placed — remember your code!");
@@ -4501,10 +4536,13 @@ function findLockdoorOnRay(maxDist){
   const tx=Math.round(ox+dir.x*d);
   const ty=Math.round(oy+dir.y*d);
   const tz=Math.round(oz+dir.z*d);
-
-  if(getBlock(tx,ty,tz)?.type==="lockdoor"){
+  const block=getBlock(tx,ty,tz);
+  if(!block)continue;
+  if(block.type==="torch")continue;
+  if(block.type==="lockdoor"){
    return {x:tx,y:ty,z:tz,distance:d};
   }
+  if(blockSolidForPlayer(block))break;
  }
 
  return null;
@@ -6768,6 +6806,7 @@ function enterWorld(){
    ?"Survival — mine blocks before you can place them!"
    :"Welcome to your mountain world!"
  );
+ requestAnimationFrame(()=>renderer.compile(scene,camera));
 }
 
 $("pointerLockPrompt").addEventListener("click",requestGamePointerLock);
@@ -7029,6 +7068,47 @@ function getFrameTarget(){
  return frameTarget;
 }
 
+function storedBlockFromHit(hit){
+ const list=hit.object.userData.blockList;
+
+ if(hit.instanceId!=null&&list?.[hit.instanceId]){
+  const entry=list[hit.instanceId];
+  const fromList=getBlock(
+   Math.round(entry.x),
+   Math.round(entry.y),
+   Math.round(entry.z)
+  );
+  if(fromList)return fromList;
+ }
+
+ const fromPoint=blockCoordsFromHit(hit);
+ const fromGeom=getBlock(
+  Math.round(fromPoint.x),
+  Math.round(fromPoint.y),
+  Math.round(fromPoint.z)
+ );
+ if(fromGeom)return fromGeom;
+
+ const n=hit.face?.normal;
+ if(n){
+  const adj=blockCoordsFromHit({
+   point:{
+    x:hit.point.x-n.x*.51,
+    y:hit.point.y-n.y*.51,
+    z:hit.point.z-n.z*.51
+   },
+   face:hit.face
+  });
+  return getBlock(
+   Math.round(adj.x),
+   Math.round(adj.y),
+   Math.round(adj.z)
+  );
+ }
+
+ return null;
+}
+
 function getTarget(){
  const belowFeet=blockBelowPlayerTarget();
  if(belowFeet)return belowFeet;
@@ -7036,54 +7116,35 @@ function getTarget(){
  raycaster.far=isUsingBinoculars()?BINOCULAR_REACH_DISTANCE:REACH_DISTANCE;
  raycaster.setFromCamera(rayNdc,camera);
 
+ for(const entry of torchVisuals.values()){
+  entry.hitMesh.updateWorldMatrix(true,false);
+ }
+
  const candidates=getRaycastMeshes();
  const hits=candidates.length
   ?raycaster.intersectObjects(candidates,false)
   :[];
 
+ let meshHit=null;
+ for(const hit of hits){
+  const stored=storedBlockFromHit(hit);
+  if(stored){
+   meshHit={hit,b:stored};
+   break;
+  }
+ }
+
  const lockCell=findLockdoorOnRay(raycaster.far);
  if(lockCell){
-  const hitDist=hits[0]?.distance??Infinity;
+  const hitDist=meshHit?.hit.distance??Infinity;
 
-  if(!hits.length||lockCell.distance<hitDist-.12){
+  if(!meshHit||lockCell.distance<hitDist-.12){
    const lockTarget=targetFromLockdoorCell(lockCell);
    if(lockTarget)return lockTarget;
   }
  }
 
- if(!hits.length)return null;
-
- const hit=hits[0];
- const list=hit.object.userData.blockList;
- let x,y,z;
-
- if(hit.instanceId!=null&&list?.[hit.instanceId]){
-  ({x,y,z}=list[hit.instanceId]);
- }else{
-  ({x,y,z}=blockCoordsFromHit(hit));
- }
-
- x=Math.round(x);
- y=Math.round(y);
- z=Math.round(z);
-
- let stored=getBlock(x,y,z);
- if(!stored){
-  const fromHit=blockCoordsFromHit(hit);
-  const hx=Math.round(fromHit.x);
-  const hy=Math.round(fromHit.y);
-  const hz=Math.round(fromHit.z);
-  if(hx!==x||hy!==y||hz!==z)stored=getBlock(hx,hy,hz);
-  if(stored){
-   x=hx;
-   y=hy;
-   z=hz;
-  }
- }
-
- if(!stored)return null;
-
- return {hit,b:stored};
+ return meshHit;
 }
 
 function collidesAt(px,py,pz){
@@ -8467,7 +8528,7 @@ function placeBlock(opts){
 
   if(placeTorchOnBlock(x,y,z,torchFace)){
    spawnPlaceEffect(x,y,z,type);
-   playPlacePop(type);
+   playPlacePop(type,x,y,z);
    if(stock!==Infinity)inventory[type]--;
    updateBlockPicker();
   }
@@ -8496,7 +8557,7 @@ function placeBlock(opts){
 
  if(addBlock(x,y,z,type)){
   spawnPlaceEffect(x,y,z,type);
-  playPlacePop(type);
+  playPlacePop(type,x,y,z);
   if(stock!==Infinity)inventory[type]--;
   updateBlockPicker();
  }
@@ -10353,6 +10414,48 @@ let weatherAudioContext=null;
 let rainAmbience=null;
 let snowAmbience=null;
 const sfxGain=1.6;
+const SFX_HEAR_RANGE=34;
+const SFX_EXPLOSION_HEAR_RANGE=52;
+const SFX_THUNDER_HEAR_RANGE=140;
+const SFX_REF_DISTANCE=2.4;
+const listenerEarVec=new THREE.Vector3();
+let outdoorExposureAudio=1;
+let pendingThunderX=0;
+let pendingThunderY=40;
+let pendingThunderZ=0;
+
+function listenerEarXYZ(){
+ return setEyePosition(player.x,player.y,player.z,listenerEarVec);
+}
+
+function sfxDistanceGain(sx,sy,sz,hearRange=SFX_HEAR_RANGE){
+ const ear=listenerEarXYZ();
+ const dx=sx-ear.x;
+ const dy=sy-ear.y;
+ const dz=sz-ear.z;
+ const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+ if(dist>=hearRange)return 0;
+ const near=1-dist/hearRange;
+ const rolloff=SFX_REF_DISTANCE/(SFX_REF_DISTANCE+dist);
+ return THREE.MathUtils.clamp(near*rolloff*1.2,0,1);
+}
+
+function samplePlayerOutdoorExposure(){
+ return Math.max(
+  skylightExposureAt(player.x,player.y+.2,player.z),
+  skylightExposureAt(player.x,player.y+1.45,player.z)
+ );
+}
+
+function tickOutdoorExposureAudio(dt){
+ const target=samplePlayerOutdoorExposure();
+ const blend=Math.min(1,Math.max(dt,1/240)*9);
+ outdoorExposureAudio+=(target-outdoorExposureAudio)*blend;
+}
+
+function blockSoundCenter(x,y,z){
+ return[x+.5,y+.5,z+.5];
+}
 
 function createAmbienceLoop(ctx,kind){
  const duration=2.8;
@@ -10426,6 +10529,8 @@ window.addEventListener("pointerdown",startWeatherAudio,{once:true});
 function updateWeatherAmbience(dt,active){
  if(!weatherAudioContext||!rainAmbience||!snowAmbience)return;
 
+ const outdoor=outdoorExposureAudio;
+
  const rainTarget=
   active&&(weather==="rain"||weather==="thunderstorm")
    ?weather==="thunderstorm"
@@ -10442,8 +10547,8 @@ function updateWeatherAmbience(dt,active){
 
  const t=weatherAudioContext.currentTime;
 
- rainAmbience.gain.gain.setTargetAtTime(rainAmbience.level,t,.12);
- snowAmbience.gain.gain.setTargetAtTime(snowAmbience.level,t,.12);
+ rainAmbience.gain.gain.setTargetAtTime(rainAmbience.level*outdoor,t,.12);
+ snowAmbience.gain.gain.setTargetAtTime(snowAmbience.level*outdoor,t,.12);
 }
 
 let lastMinePopAt=0;
@@ -10466,7 +10571,7 @@ function digSoundGroup(type){
  return"stone";
 }
 
-function playMinePop(blockType){
+function playMinePop(blockType,bx,by,bz){
  if(!weatherAudioContext)return;
 
  const ctx=weatherAudioContext;
@@ -10474,6 +10579,11 @@ function playMinePop(blockType){
 
  if(t-lastMinePopAt<.04)return;
  lastMinePopAt=t;
+
+ const[mx,my,mz]=
+  bx!=null?blockSoundCenter(bx,by,bz):listenerEarXYZ().toArray();
+ const distMul=sfxDistanceGain(mx,my,mz);
+ if(distMul<.02)return;
 
  try{
   const group=digSoundGroup(blockType);
@@ -10502,7 +10612,7 @@ function playMinePop(blockType){
    glass:.14,
    wet:.11
   };
-  const peak=(peakByGroup[group]||.17)*3.5*sfxGain;
+  const peak=(peakByGroup[group]||.17)*3.5*sfxGain*distMul;
 
   const samples=Math.floor(ctx.sampleRate*dur);
   const attackSamples=Math.floor(ctx.sampleRate*.014);
@@ -10709,8 +10819,13 @@ function playFootstep(blockType,footSide=1,intensity=1){
  }catch(e){}
 }
 
-function playPlacePop(blockType){
+function playPlacePop(blockType,bx,by,bz){
  if(!weatherAudioContext)return;
+
+ const[mx,my,mz]=
+  bx!=null?blockSoundCenter(bx,by,bz):listenerEarXYZ().toArray();
+ const distMul=sfxDistanceGain(mx,my,mz);
+ if(distMul<.02)return;
 
  try{
   const ctx=weatherAudioContext;
@@ -10724,7 +10839,7 @@ function playPlacePop(blockType){
 
   const toneGain=ctx.createGain();
   toneGain.gain.setValueAtTime(.0001,t);
-  toneGain.gain.exponentialRampToValueAtTime(.2*sfxGain,t+.006);
+  toneGain.gain.exponentialRampToValueAtTime(.2*sfxGain*distMul,t+.006);
   toneGain.gain.exponentialRampToValueAtTime(.0001,t+.1);
 
   const shimmer=ctx.createOscillator();
@@ -10734,7 +10849,7 @@ function playPlacePop(blockType){
 
   const shimmerGain=ctx.createGain();
   shimmerGain.gain.setValueAtTime(.0001,t);
-  shimmerGain.gain.exponentialRampToValueAtTime(.08*sfxGain,t+.005);
+  shimmerGain.gain.exponentialRampToValueAtTime(.08*sfxGain*distMul,t+.005);
   shimmerGain.gain.exponentialRampToValueAtTime(.0001,t+.07);
 
   const filter=ctx.createBiquadFilter();
@@ -10868,8 +10983,11 @@ function pitchForMineSound(type,place){
  return(table[type]||290)+Math.random()*jitter;
 }
 
-function playExplosionSound(){
+function playExplosionSound(sx,sy,sz){
  if(!weatherAudioContext)return;
+
+ const distMul=sfxDistanceGain(sx,sy,sz,SFX_EXPLOSION_HEAR_RANGE);
+ if(distMul<.02)return;
 
  try{
   const ctx=weatherAudioContext;
@@ -10894,7 +11012,7 @@ function playExplosionSound(){
   filter.frequency.exponentialRampToValueAtTime(90,t+duration);
 
   const gain=ctx.createGain();
-  gain.gain.setValueAtTime(.55*sfxGain,t);
+  gain.gain.setValueAtTime(.55*sfxGain*distMul,t);
   gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
 
   src.connect(filter);
@@ -10907,7 +11025,7 @@ function playExplosionSound(){
   boom.type="sine";
   boom.frequency.setValueAtTime(98,t);
   boom.frequency.exponentialRampToValueAtTime(34,t+.35);
-  boomGain.gain.setValueAtTime(.38*sfxGain,t);
+  boomGain.gain.setValueAtTime(.38*sfxGain*distMul,t);
   boomGain.gain.exponentialRampToValueAtTime(.0001,t+.4);
   boom.connect(boomGain);
   boomGain.connect(ctx.destination);
@@ -10918,6 +11036,15 @@ function playExplosionSound(){
 
 function playThunder(){
  if(!weatherAudioContext)return;
+
+ const distMul=sfxDistanceGain(
+  pendingThunderX,
+  pendingThunderY,
+  pendingThunderZ,
+  SFX_THUNDER_HEAR_RANGE
+ );
+ const skyMul=distMul*outdoorExposureAudio;
+ if(skyMul<.015)return;
 
  try{
   const ctx=weatherAudioContext;
@@ -10944,9 +11071,10 @@ function playThunder(){
   low.frequency.value=180;
 
   const gain=ctx.createGain();
-  gain.gain.setValueAtTime(.0001,ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.16,ctx.currentTime+.08);
-  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
+  const t0=ctx.currentTime;
+  gain.gain.setValueAtTime(.0001,t0);
+  gain.gain.exponentialRampToValueAtTime(.16*skyMul,t0+.08);
+  gain.gain.exponentialRampToValueAtTime(.0001,t0+duration);
 
   source.connect(low);
   low.connect(gain);
@@ -11065,12 +11193,13 @@ function stepWorldClock(dt){
 
    const strikeX=player.x+(Math.random()-.5)*55;
    const strikeZ=player.z+(Math.random()-.5)*55;
+   const strikeY=player.y+35+Math.random()*18;
 
-   lightningLight.position.set(
-    strikeX,
-    player.y+35+Math.random()*18,
-    strikeZ
-   );
+   pendingThunderX=strikeX;
+   pendingThunderY=strikeY;
+   pendingThunderZ=strikeZ;
+
+   lightningLight.position.set(strikeX,strikeY,strikeZ);
 
    thunderDelay=.35+Math.random()*.8;
    lightningTimer=3+Math.random()*10;
@@ -11422,6 +11551,12 @@ const SIM_STEP=1/60;
 const MAX_SIM_STEPS=6;
 let simAccumulator=0;
 let displayDt=SIM_STEP;
+const DISPLAY_DT_SMOOTH=16;
+
+function smoothDisplayDt(rawDt){
+ const blend=1-Math.exp(-Math.max(rawDt,1/240)*DISPLAY_DT_SMOOTH);
+ return displayDt+(rawDt-displayDt)*blend;
+}
 
 function applyCamera(blendX,blendY,blendZ,dt,simDy=0){
  updatePlayerAvatar(blendX,blendY,blendZ,dt,simDy);
@@ -11438,12 +11573,11 @@ function applyCamera(blendX,blendY,blendZ,dt,simDy=0){
 }
 
 function animate(){
- requestAnimationFrame(animate);
-
  animateFrame++;
  const rawDt=Math.min(clock.getDelta(),.1);
- displayDt+= (rawDt-displayDt)*.26;
+ displayDt=smoothDisplayDt(rawDt);
 
+ if(running&&!paused)tickOutdoorExposureAudio(displayDt);
  updateWeatherAmbience(displayDt,running&&!paused);
 
  if(running){
@@ -11547,7 +11681,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 
-animate();
+renderer.setAnimationLoop(animate);
 
 window.addEventListener("resize",()=>{
  invalidateMinimapLayout();
