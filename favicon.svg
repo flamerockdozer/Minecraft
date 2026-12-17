@@ -11,8 +11,14 @@
     </linearGradient>
     <linearGradient id="woodHi" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#c49a6a" stop-opacity="0"/>
-      <stop offset="40%" stop-color="#d4aa78" stop-opacity="0.55"/>
+      <stop offset="42%" stop-color="#d4aa78" stop-opacity="0.32"/>
       <stop offset="100%" stop-color="#c49a6a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="woodShaft" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#4a3220"/>
+      <stop offset="38%" stop-color="#7a5230"/>
+      <stop offset="52%" stop-color="#9a7050"/>
+      <stop offset="100%" stop-color="#4a3220"/>
     </linearGradient>
     <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#e8eef5"/>
@@ -165,11 +171,12 @@
   </g>
 
   <g filter="url(#soft)" transform="translate(16 17) rotate(-36) translate(-6 -12)">
-    <!-- handle -->
-    <rect x="4.2" y="9.5" width="3.6" height="13.5" rx="1.1" fill="url(#wood)"/>
-    <rect x="4.2" y="9.5" width="3.6" height="13.5" rx="1.1" fill="url(#woodHi)"/>
-    <rect x="5.1" y="11" width="0.9" height="11" rx="0.4" fill="#3d2814" opacity="0.35"/>
-    <ellipse cx="6" cy="9.2" rx="2.6" ry="1.35" fill="#5c3a1e"/>
+    <!-- handle (wood) -->
+    <rect x="4.25" y="9.65" width="3.5" height="13.2" rx="1" fill="url(#woodShaft)"/>
+    <rect x="4.25" y="9.65" width="3.5" height="13.2" rx="1" fill="url(#wood)" opacity="0.35"/>
+    <rect x="4.25" y="9.65" width="3.5" height="13.2" rx="1" fill="url(#woodHi)"/>
+    <ellipse cx="6" cy="9.35" rx="2.35" ry="1.05" fill="url(#woodShaft)"/>
+    <rect x="4.1" y="8.95" width="3.8" height="0.5" rx="0.15" fill="#6d7a88" opacity="0.85"/>
 
     <!-- head block -->
     <rect x="0.5" y="1.2" width="11" height="8.8" rx="1.15" fill="url(#metalEdge)"/>
@@ -188,8 +195,6 @@
     <!-- striking face highlight -->
     <path d="M3.8 5.4h4.4l0.5 1.8H3.3z" fill="#fff" opacity="0.22"/>
 
-    <!-- neck into handle -->
-    <rect x="4.6" y="7.8" width="3.2" height="2.2" rx="0.5" fill="#6b4423"/>
   </g>
 
   <g aria-hidden="true" pointer-events="none" fill="none" stroke-linejoin="round">

@@ -79,6 +79,22 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 3px #000}
 #crosshair:before{width:2px;height:20px;left:9px}
 #crosshair:after{width:20px;height:2px;top:9px}
+ #touchActions,#touchMenus{display:none;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));flex-direction:column;gap:8px;pointer-events:auto;z-index:6}
+ #touchActions{right:max(10px,env(safe-area-inset-right))}
+ #touchMenus{left:max(10px,env(safe-area-inset-left))}
+ .touchGameControls #touchActions,.touchGameControls #touchMenus{display:flex}
+ .touchGameControls #help{display:none}
+ #touchActions button,#touchMenus button{min-width:92px;padding:13px 14px;font-size:14px;border-radius:10px;background:#1e3a52ec;border:2px solid #9cff8b77;color:#fff;font-weight:bold;box-shadow:0 4px #0a152099;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+ #touchPlace{border-color:#65d65b88;background:#173048ec}
+ #touchPause{border-color:#ffcc8088}
+ #touchBlocks{border-color:#a5e7ff88}
+ #touchSpecial{border-color:#e1bee788}
+ #touchMainMenu{border-color:#ffffff55;background:#2a4158ec}
+ .touchCapable #topbuttons button{min-height:44px;padding:11px 14px;font-size:13px}
+ .touchCapable #pause .panel button{min-height:48px;min-width:min(88vw,280px);padding:14px 22px;font-size:16px;margin:8px 0}
+ .touchCapable #blockPicker .closePicker,.touchCapable #specialBlockPicker .closePicker{min-height:48px;min-width:140px;padding:14px 28px;font-size:16px;margin-top:12px}
+ .touchCapable #minimapWrap{pointer-events:auto;cursor:pointer}
+ .touchCapable #minimapWrap.minimapFullscreen{cursor:default}
  #help{position:absolute;left:10px;bottom:168px;max-width:178px;padding:4px 6px;background:#10263ddc;border-radius:5px;font-size:7px;line-height:1.28;color:#e0edff;border:1px solid #ffffff33}
  #help b{font-size:7px;letter-spacing:.04em}
 #weatherForecast{position:absolute;left:12px;bottom:12px;padding:10px 12px;background:#10263ddc;border:1px solid #ffffff55;border-radius:7px;font-size:11px;line-height:1.45;color:#e0edff;min-width:124px}
@@ -209,9 +225,9 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
    <b>WORLD SIZE</b> 1,000,000 × 1,000,000 blocks<br>
    <b>HEIGHT</b> 60 blocks<br>
    <b>WASD</b> Move &nbsp; <b>SPACE</b> Jump / climb<br>
-   <b>MOUSE</b> Look around<br>
-   <b>LEFT CLICK</b> Mine<br>
-   <b>RIGHT CLICK</b> Place blocks, including in air<br>
+   <b>MOUSE</b> Look &nbsp; <b>TOUCH</b> Drag to look<br>
+   <b>LEFT CLICK</b> Mine &nbsp; <b>RIGHT CLICK</b> Place<br>
+   <b>TOUCH</b> Hold to mine &nbsp; two-finger tap to place &nbsp; side buttons for menus<br>
    <b>T</b> Cycle block &nbsp; <b>2</b> Blocks &nbsp; <b>3</b> Special blocks<br>   <b>F</b> Fly &nbsp; <b>L</b> Light &nbsp; <b>V</b> See your character<br>
    <b>Hold B</b> Binoculars &nbsp; <b>+ / −</b> Zoom<br>
    <b>ESC</b> Pause
@@ -342,8 +358,8 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 
 <div id="pointerLockPrompt" role="button" tabindex="0" aria-label="Click to lock mouse for game control">
  <div class="pointerLockPanel">
-  <p class="pointerLockTitle">Click to lock in</p>
-  <p class="pointerLockHint">Your mouse will be hidden and will control the game</p>
+  <p class="pointerLockTitle">Tap to play</p>
+  <p class="pointerLockHint">Touch: drag to look, hold to mine, two-finger tap or Place button to build. Mouse: pointer locks for camera</p>
  </div>
 </div>
 
@@ -394,6 +410,16 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
   </div>
  </div>
  <div id="crosshair"></div>
+ <div id="touchMenus" aria-hidden="true">
+  <button type="button" id="touchPause">⏸ Pause</button>
+  <button type="button" id="touchBlocks">🧱 Blocks</button>
+  <button type="button" id="touchSpecial">✨ Special</button>
+  <button type="button" id="touchMainMenu">☰ Menu</button>
+ </div>
+ <div id="touchActions" aria-hidden="true">
+  <button type="button" id="touchMine">⛏ Mine</button>
+  <button type="button" id="touchPlace">Place</button>
+ </div>
  <div id="help">
   <b>CONTROLS</b><br>
   WASD: Move<br>
@@ -1686,6 +1712,18 @@ let running=false;
 let paused=false;
 let awaitingPointerLock=false;
 let everHadPointerLock=false;
+let touchLookPointerId=null;
+let touchLookStartX=0;
+let touchLookStartY=0;
+let touchLookLastX=0;
+let touchLookLastY=0;
+let touchLookDragging=false;
+let dualTouchActive=false;
+let dualTouchDragged=false;
+let suppressMouseFromTouchUntil=0;
+const touchTracks=new Map();
+const TOUCH_LOOK_SLOP_PX=8;
+const CAMERA_LOOK_SENS=.0022;
 let blockMenuOpen=false;
 let minimapFullscreen=false;
 let flight=false;
@@ -4438,7 +4476,7 @@ function hideLockdoorDialog(){
  lockdoorDialogResumeLock=false;
  if(running&&!blockMenuOpen&&!minimapFullscreen){
   paused=false;
-  if(resume)renderer.domElement.requestPointerLock?.();
+  if(resume&&!prefersTouchGameControls())renderer.domElement.requestPointerLock?.();
  }
 }
 
@@ -5346,8 +5384,11 @@ function closeAllBlockPickers(){
  if(running){
   paused=false;
   $("pause").style.display="none";
-  if(!minimapFullscreen)renderer.domElement.requestPointerLock?.();
+  if(!minimapFullscreen&&!prefersTouchGameControls()){
+   renderer.domElement.requestPointerLock?.();
+  }
  }
+ updateTouchGameControlsUi();
 }
 
 function openBlockPicker(){
@@ -5358,6 +5399,7 @@ function openBlockPicker(){
  $("blockPicker").style.display="flex";
  document.exitPointerLock?.();
  updateBlockPicker();
+ updateTouchGameControlsUi();
 }
 
 function openSpecialBlockPicker(){
@@ -5368,6 +5410,7 @@ function openSpecialBlockPicker(){
  $("specialBlockPicker").style.display="flex";
  document.exitPointerLock?.();
  updateSpecialBlockPicker();
+ updateTouchGameControlsUi();
 }
 
 function closeBlockPicker(){
@@ -6524,10 +6567,12 @@ function setMinimapFullscreen(on){
  }else{
   hud.classList.remove("minimapFullscreenMode");
   wrap.classList.remove("minimapFullscreen");
-  if(running&&!paused&&!blockMenuOpen){
+  if(running&&!paused&&!blockMenuOpen&&!prefersTouchGameControls()){
    renderer.domElement.requestPointerLock?.();
   }
  }
+
+ updateTouchGameControlsUi();
 
  if(running&&!paused){
   tickMinimapMovement(performance.now(),true);
@@ -6780,11 +6825,121 @@ function hidePointerLockPrompt(){
  awaitingPointerLock=false;
  $("pointerLockPrompt").style.display="none";
  $("hud").classList.remove("awaitingPointerLock");
+ updateTouchGameControlsUi();
+}
+
+function prefersTouchGameControls(){
+ try{
+  if(matchMedia("(pointer: coarse)").matches)return true;
+  if(matchMedia("(hover: none)").matches&&navigator.maxTouchPoints>0)return true;
+ }catch(e){}
+ return false;
+}
+
+function touchLookInputAllowed(){
+ return(
+  running&&
+  !paused&&
+  !minimapFullscreen&&
+  !blockMenuOpen&&
+  !awaitingPointerLock&&
+  document.pointerLockElement!==renderer.domElement
+ );
+}
+
+function updateTouchGameControlsUi(){
+ const touchUi=prefersTouchGameControls();
+ document.body.classList.toggle("touchCapable",touchUi);
+ const showHudTouch=
+  touchUi&&
+  running&&
+  !paused&&
+  !awaitingPointerLock&&
+  !minimapFullscreen&&
+  !blockMenuOpen;
+ document.body.classList.toggle("touchGameControls",showHudTouch);
+ for(const id of ["touchActions","touchMenus"]){
+  const el=$(id);
+  if(el)el.setAttribute("aria-hidden",showHudTouch?"false":"true");
+ }
+}
+
+function touchBuildInteractAllowed(){
+ return(
+  running&&
+  !paused&&
+  !minimapFullscreen&&
+  !blockMenuOpen&&
+  !awaitingPointerLock
+ );
+}
+
+function tryStartTouchMine(){
+ if(!touchBuildInteractAllowed())return;
+
+ const target=getTarget();
+ if(target){
+  const x=Math.round(target.b.x);
+  const y=Math.round(target.b.y);
+  const z=Math.round(target.b.z);
+  if(getBlock(x,y,z)?.type==="lockdoor"){
+   if(handleLockdoorLeftClick(x,y,z))return;
+  }
+ }
+
+ beginLeftMouseMining();
+}
+
+function touchTrackPointerMove(e){
+ const track=touchTracks.get(e.pointerId);
+ if(!track)return;
+
+ const dist=Math.hypot(e.clientX-track.startX,e.clientY-track.startY);
+ if(dist>track.maxDist)track.maxDist=dist;
+ if(dist>TOUCH_LOOK_SLOP_PX){
+  track.dragged=true;
+  if(dualTouchActive)dualTouchDragged=true;
+ }
+}
+
+function applyCameraLook(deltaX,deltaY){
+ if(!deltaX&&!deltaY)return;
+
+ if(thirdPerson){
+  steerThirdPersonOrbit(deltaX,deltaY);
+  return;
+ }
+
+ yaw-=deltaX*CAMERA_LOOK_SENS;
+ pitch-=deltaY*CAMERA_LOOK_SENS;
+ pitch=THREE.MathUtils.clamp(pitch,-1.52,1.52);
+ rayNdc.set(0,0);
+ applyCrosshairTransform(1);
+}
+
+function activateGameplayControls(){
+ if(!running||minimapFullscreen||blockMenuOpen)return;
+ hidePointerLockPrompt();
+
+ if(prefersTouchGameControls()){
+  paused=false;
+  $("pause").style.display="none";
+  updateTouchGameControlsUi();
+  return;
+ }
+
+ const lockReq=renderer.domElement.requestPointerLock?.();
+ if(lockReq&&typeof lockReq.then==="function"){
+  lockReq.catch(()=>{
+   if(!running||awaitingPointerLock)return;
+   paused=false;
+   $("pause").style.display="none";
+  });
+ }
 }
 
 function requestGamePointerLock(){
- if(!running||minimapFullscreen||blockMenuOpen)return;
- renderer.domElement.requestPointerLock?.();
+ activateGameplayControls();
 }
 
 function enterWorld(){
@@ -6806,6 +6961,7 @@ function enterWorld(){
    ?"Survival — mine blocks before you can place them!"
    :"Welcome to your mountain world!"
  );
+ updateTouchGameControlsUi();
  requestAnimationFrame(()=>renderer.compile(scene,camera));
 }
 
@@ -6872,11 +7028,12 @@ $("deleteSavePause").onclick=deleteSave;
 updateSaveButtons();
 $("resume").onclick=resumeGame;
 
-$("menuBtn").onclick=()=>{
+ $("menuBtn").onclick=()=>{
  running=false;
  paused=false;
  awaitingPointerLock=false;
  everHadPointerLock=false;
+ updateTouchGameControlsUi();
  hidePointerLockPrompt();
  blockMenuOpen=false;
  setMinimapFullscreen(false);
@@ -6901,6 +7058,7 @@ function pauseGame(){
  setMinimapFullscreen(false);
  binocularsHeld=false;
  updateSaveButtons();
+ updateTouchGameControlsUi();
  $("pause").style.display="flex";
  document.exitPointerLock?.();
 }
@@ -6908,7 +7066,10 @@ function pauseGame(){
 function resumeGame(){
  paused=false;
  $("pause").style.display="none";
- renderer.domElement.requestPointerLock?.();
+ updateTouchGameControlsUi();
+ if(prefersTouchGameControls())return;
+ const lockReq=renderer.domElement.requestPointerLock?.();
+ if(lockReq&&typeof lockReq.then==="function")lockReq.catch(()=>{});
 }
 
 document.addEventListener("pointerlockchange",()=>{
@@ -6917,6 +7078,7 @@ document.addEventListener("pointerlockchange",()=>{
   hidePointerLockPrompt();
   paused=false;
   $("pause").style.display="none";
+  updateTouchGameControlsUi();
  }else if(
   running&&
   !minimapFullscreen&&
@@ -6931,19 +7093,140 @@ document.addEventListener("pointerlockchange",()=>{
 
 document.addEventListener("mousemove",e=>{
  if(document.pointerLockElement!==renderer.domElement||paused)return;
+ applyCameraLook(e.movementX,e.movementY);
+});
 
- if(thirdPerson){
-  steerThirdPersonOrbit(e.movementX,e.movementY);
-  return;
+function finishTouchPointer(e){
+ if(e.pointerType!=="touch")return;
+
+ touchTrackPointerMove(e);
+ touchTracks.delete(e.pointerId);
+ suppressMouseFromTouchUntil=performance.now()+650;
+
+ if(e.pointerId===touchLookPointerId){
+  touchLookPointerId=null;
+  touchLookDragging=false;
+  try{
+   renderer.domElement.releasePointerCapture(e.pointerId);
+  }catch(err){}
+  endLeftMouseMining();
  }
 
- const sens=.0022;
+ if(touchTracks.size===0){
+  if(dualTouchActive&&!dualTouchDragged&&touchBuildInteractAllowed()){
+   placeBlock();
+  }
+  dualTouchActive=false;
+  dualTouchDragged=false;
+ }
+}
 
- yaw-=e.movementX*sens;
- pitch-=e.movementY*sens;
- pitch=THREE.MathUtils.clamp(pitch,-1.52,1.52);
- rayNdc.set(0,0);
- applyCrosshairTransform(1);
+renderer.domElement.addEventListener("pointerdown",e=>{
+ if(e.pointerType!=="touch"||!touchLookInputAllowed())return;
+
+ touchTracks.set(e.pointerId,{
+  startX:e.clientX,
+  startY:e.clientY,
+  maxDist:0,
+  dragged:false
+ });
+
+ if(touchTracks.size===1){
+  touchLookPointerId=e.pointerId;
+  touchLookStartX=e.clientX;
+  touchLookStartY=e.clientY;
+  touchLookLastX=e.clientX;
+  touchLookLastY=e.clientY;
+  touchLookDragging=false;
+
+  try{
+   renderer.domElement.setPointerCapture(e.pointerId);
+  }catch(err){}
+
+  tryStartTouchMine();
+ }else if(touchTracks.size===2){
+  dualTouchActive=true;
+  dualTouchDragged=false;
+  endLeftMouseMining();
+ }
+});
+
+renderer.domElement.addEventListener(
+ "pointermove",
+ e=>{
+  if(e.pointerType==="touch")touchTrackPointerMove(e);
+  if(e.pointerId!==touchLookPointerId||!touchLookInputAllowed())return;
+
+  if(!touchLookDragging){
+   const slopX=e.clientX-touchLookStartX;
+   const slopY=e.clientY-touchLookStartY;
+
+   if(slopX*slopX+slopY*slopY<TOUCH_LOOK_SLOP_PX*TOUCH_LOOK_SLOP_PX)return;
+
+   touchLookDragging=true;
+   touchLookLastX=e.clientX;
+   touchLookLastY=e.clientY;
+   endLeftMouseMining();
+   return;
+  }
+
+  const dx=e.clientX-touchLookLastX;
+  const dy=e.clientY-touchLookLastY;
+  touchLookLastX=e.clientX;
+  touchLookLastY=e.clientY;
+
+  applyCameraLook(dx,dy);
+  e.preventDefault();
+ },
+ {passive:false}
+);
+
+renderer.domElement.addEventListener("pointerup",finishTouchPointer);
+renderer.domElement.addEventListener("pointercancel",finishTouchPointer);
+
+function bindTouchHudButton(btn,onPress,onRelease){
+ if(!btn)return;
+ btn.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  e.preventDefault();
+  onPress();
+  try{btn.setPointerCapture(e.pointerId);}catch(err){}
+ });
+ btn.addEventListener("pointerup",e=>{
+  e.preventDefault();
+  onRelease?.();
+  try{btn.releasePointerCapture(e.pointerId);}catch(err){}
+ });
+ btn.addEventListener("pointercancel",()=>onRelease?.());
+}
+
+bindTouchHudButton($("touchMine"),tryStartTouchMine,endLeftMouseMining);
+bindTouchHudButton($("touchPlace"),()=>{
+ if(!touchBuildInteractAllowed())return;
+ placeBlock();
+});
+
+$("touchPause").addEventListener("click",e=>{
+ e.preventDefault();
+ if(running&&!paused&&!blockMenuOpen)pauseGame();
+});
+$("touchBlocks").addEventListener("click",e=>{
+ e.preventDefault();
+ if(running&&!paused&&!blockMenuOpen)openBlockPicker();
+});
+$("touchSpecial").addEventListener("click",e=>{
+ e.preventDefault();
+ if(running&&!paused&&!blockMenuOpen)openSpecialBlockPicker();
+});
+$("touchMainMenu").addEventListener("click",e=>{
+ e.preventDefault();
+ if(running)$("menuBtn").click();
+});
+
+$("minimapWrap").addEventListener("click",e=>{
+ if(!prefersTouchGameControls()||minimapFullscreen||!running||paused||blockMenuOpen)return;
+ if(e.target.closest("#minimapMapActions,#minimapPinColorRow"))return;
+ setMinimapFullscreen(true);
 });
 
 document.addEventListener("keydown",e=>{
@@ -8601,6 +8884,7 @@ function addBlock(x,y,z,type,attach){
 }
 
 document.addEventListener("mousedown",e=>{
+ if(performance.now()<suppressMouseFromTouchUntil)return;
  if(document.pointerLockElement!==renderer.domElement||paused||minimapFullscreen)return;
 
  if(e.button===0){
