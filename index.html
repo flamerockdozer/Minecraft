@@ -79,23 +79,33 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 3px #000}
 #crosshair:before{width:2px;height:20px;left:9px}
 #crosshair:after{width:20px;height:2px;top:9px}
- #touchActions,#touchMenus,#touchMovePad{display:none;pointer-events:auto;z-index:6}
- #touchMovePad{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom))}
- #touchMoveRing{position:relative;width:112px;height:112px;border-radius:50%;background:#10263dd8;border:2px solid #ffffff44;box-shadow:0 4px #0a152088;touch-action:none}
- #touchMoveKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:linear-gradient(145deg,#b8f5a0,#65d65b);border:2px solid #ffffff66;box-shadow:0 2px 6px #0006;transform:translate(0,0);will-change:transform}
- #touchActions,#touchMenus{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));flex-direction:column;gap:8px}
- #touchActions{right:max(10px,env(safe-area-inset-right))}
- #touchMenus{left:max(132px,env(safe-area-inset-left))}
- .touchGameControls #touchActions,.touchGameControls #touchMenus,.touchGameControls #touchMovePad{display:flex}
- .touchGameControls #weatherForecast{bottom:max(136px,env(safe-area-inset-bottom))}
- #touchFlight.flightOn{border-color:#ffeb3b;background:#3d4a1aee;color:#ffeb3b}
+ #touchActions,#touchMovePad{display:none;pointer-events:auto;z-index:6}
+ #touchMovePad{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));flex-direction:column;align-items:flex-start;gap:8px}
+ #touchActions{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));flex-direction:column;gap:8px}
+ .touchGameControls #touchActions,.touchGameControls #touchMovePad{display:flex}
+ .touchGameControls #weatherForecast{bottom:max(200px,env(safe-area-inset-bottom))}
  .touchGameControls #help{display:none}
- #touchActions button,#touchMenus button{min-width:92px;padding:13px 14px;font-size:14px;border-radius:10px;background:#1e3a52ec;border:2px solid #9cff8b77;color:#fff;font-weight:bold;box-shadow:0 4px #0a152099;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+ #touchDpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:5px}
+ #touchFwd{grid-column:2;grid-row:1}
+ #touchLeft{grid-column:1;grid-row:2}
+ #touchBack{grid-column:2;grid-row:2}
+ #touchRight{grid-column:3;grid-row:2}
+ #touchMoveExtras,#touchDock{display:flex;flex-wrap:wrap;gap:6px}
+ #touchMovePad .touchMoveBtn{width:52px;height:52px;min-width:0;padding:0;font-size:18px;line-height:1}
+ #touchDock .touchDockBtn{min-width:88px;padding:11px 12px;font-size:13px}
+ #touchActions button,#touchMovePad button,#touchOptionsPanel button{touch-action:manipulation;-webkit-user-select:none;user-select:none;font-weight:bold;border-radius:10px;color:#fff;box-shadow:0 4px #0a152099}
+ #touchActions button,#touchMovePad .touchMoveBtn,#touchMovePad .touchDockBtn{background:#1e3a52ec;border:2px solid #9cff8b77}
  #touchPlace{border-color:#65d65b88;background:#173048ec}
  #touchPause{border-color:#ffcc8088}
- #touchBlocks{border-color:#a5e7ff88}
- #touchSpecial{border-color:#e1bee788}
- #touchMainMenu{border-color:#ffffff55;background:#2a4158ec}
+ #touchOptions{border-color:#a5e7ff88;background:#2a4158ec}
+ #touchActions button{min-width:92px;padding:13px 14px;font-size:14px}
+ #touchOptionsPanel{display:none;position:fixed;inset:0;z-index:19;align-items:center;justify-content:center;background:#061626c9;pointer-events:auto}
+ #touchOptionsPanel .touchOptionsPanel{width:min(92%,340px);padding:20px;border:2px solid #a5e7ff;border-radius:14px;background:linear-gradient(145deg,#274867,#12243b);box-shadow:0 20px 70px #0009;text-align:center}
+ #touchOptionsPanel h2{margin:0 0 12px;color:#9cff8b;font-size:20px}
+ #touchOptionsPanel .touchOptBtn{display:block;width:100%;margin:0 0 8px;padding:14px 16px;font-size:15px;background:#1e3a52;border:2px solid #6d8497;border-radius:10px;color:#fff}
+ #touchOptionsPanel .touchOptBtn.flightOn{border-color:#ffeb3b;background:#3d4a1a;color:#ffeb3b}
+ #touchOptionsPanel .touchOptBtn.steveOn{border-color:#81d4fa;background:#1a3a4a;color:#b3e5fc}
+ #touchOptionsPanel #touchOptClose{margin-top:8px;background:#73869a;border-color:#435362}
  .touchCapable #topbuttons button{min-height:44px;padding:11px 14px;font-size:13px}
  .touchCapable #pause .panel button{min-height:48px;min-width:min(88vw,280px);padding:14px 22px;font-size:16px;margin:8px 0}
  .touchCapable #blockPicker .closePicker,.touchCapable #specialBlockPicker .closePicker{min-height:48px;min-width:140px;padding:14px 28px;font-size:16px;margin-top:12px}
@@ -240,7 +250,7 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
    <b>WASD</b> Move &nbsp; <b>SPACE</b> Jump / climb<br>
    <b>MOUSE</b> Look &nbsp; <b>TOUCH</b> Drag to look<br>
    <b>LEFT CLICK</b> Mine &nbsp; <b>RIGHT CLICK</b> Place<br>
-   <b>TOUCH</b> Drag to look &nbsp; stick to move &nbsp; Mine/Place buttons only<br>
+   <b>TOUCH</b> D-pad to move &nbsp; Options for fly/Steve/blocks/map &nbsp; Mine/Place on the right<br>
    <b>T</b> Cycle block &nbsp; <b>2</b> Blocks &nbsp; <b>3</b> Special blocks<br>   <b>F</b> Fly &nbsp; <b>L</b> Light &nbsp; <b>V</b> See your character<br>
    <b>Hold B</b> Binoculars &nbsp; <b>+ / −</b> Zoom<br>
    <b>ESC</b> Pause
@@ -372,7 +382,7 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 <div id="pointerLockPrompt" role="button" tabindex="0" aria-label="Click to lock mouse for game control">
  <div class="pointerLockPanel">
   <p class="pointerLockTitle">Tap to play</p>
-  <p class="pointerLockHint">Touch: drag to look, move stick to walk, Mine and Place buttons to dig and build. Mouse: pointer locks for camera</p>
+  <p class="pointerLockHint">Touch: drag to look, D-pad to move, Options for modes and menus, Mine/Place to dig and build. Mouse: pointer locks for camera</p>
  </div>
 </div>
 
@@ -424,20 +434,24 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
  </div>
  <div id="crosshair"></div>
  <div id="touchMovePad" aria-hidden="true">
-  <div id="touchMoveRing"><div id="touchMoveKnob"></div></div>
- </div>
- <div id="touchMenus" aria-hidden="true">
-  <button type="button" id="touchPause">⏸ Pause</button>
-  <button type="button" id="touchBlocks">🧱 Blocks</button>
-  <button type="button" id="touchSpecial">✨ Special</button>
-  <button type="button" id="touchMainMenu">☰ Menu</button>
+  <div id="touchDpad">
+   <button type="button" class="touchMoveBtn" id="touchFwd" aria-label="Forward">▲</button>
+   <button type="button" class="touchMoveBtn" id="touchLeft" aria-label="Left">◀</button>
+   <button type="button" class="touchMoveBtn" id="touchBack" aria-label="Back">▼</button>
+   <button type="button" class="touchMoveBtn" id="touchRight" aria-label="Right">▶</button>
+  </div>
+  <div id="touchMoveExtras">
+   <button type="button" class="touchMoveBtn" id="touchJump" aria-label="Jump">⤒</button>
+   <button type="button" class="touchMoveBtn" id="touchDown" aria-label="Down">⤓</button>
+  </div>
+  <div id="touchDock">
+   <button type="button" class="touchDockBtn" id="touchOptions">⚙ Options</button>
+   <button type="button" class="touchDockBtn" id="touchPause">⏸ Pause</button>
+  </div>
  </div>
  <div id="touchActions" aria-hidden="true">
   <button type="button" id="touchMine">⛏ Mine</button>
   <button type="button" id="touchPlace">Place</button>
-  <button type="button" id="touchJump">↑ Jump</button>
-  <button type="button" id="touchDown">↓ Down</button>
-  <button type="button" id="touchFlight">✈ Fly</button>
  </div>
  <div id="help">
   <b>CONTROLS</b><br>
@@ -467,6 +481,19 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
   <div class="wfRow" id="weatherNow">☀ Clear</div>
   <div class="wfEta" id="weatherEta">in ~55s</div>
   </div>
+ </div>
+</div>
+
+<div id="touchOptionsPanel" aria-hidden="true">
+ <div class="touchOptionsPanel">
+  <h2>OPTIONS</h2>
+  <button type="button" class="touchOptBtn" id="touchOptFlight">✈ Flight mode</button>
+  <button type="button" class="touchOptBtn" id="touchOptSteve">🧍 Steve cam</button>
+  <button type="button" class="touchOptBtn" id="touchOptBlocks">🧱 Blocks</button>
+  <button type="button" class="touchOptBtn" id="touchOptSpecial">✨ Special blocks</button>
+  <button type="button" class="touchOptBtn" id="touchOptMap">🗺 Big map</button>
+  <button type="button" class="touchOptBtn" id="touchOptMainMenu">☰ Main menu</button>
+  <button type="button" class="touchOptBtn" id="touchOptClose">CLOSE</button>
  </div>
 </div>
 
@@ -1147,6 +1174,7 @@ function setThirdPerson(on,silent){
   resetThirdPersonAim();
   if(!silent)toast("First-person view");
  }
+ updateTouchOptionsButtons();
 }
 
 function updatePlayerAvatar(x,y,z,dt,simDy=0){
@@ -1739,11 +1767,7 @@ let touchLookLastY=0;
 let touchLookDragging=false;
 let suppressMouseFromTouchUntil=0;
 const touchTracks=new Map();
-let touchMovePointerId=null;
-let touchMoveOriginX=0;
-let touchMoveOriginY=0;
-const TOUCH_MOVE_RADIUS=42;
-const TOUCH_MOVE_DEADZONE=.32;
+let touchOptionsOpen=false;
 const TOUCH_LOOK_SLOP_PX=8;
 const CAMERA_LOOK_SENS=.0022;
 let blockMenuOpen=false;
@@ -6890,21 +6914,42 @@ function updateTouchGameControlsUi(){
   !paused&&
   !awaitingPointerLock&&
   !minimapFullscreen&&
-  !blockMenuOpen;
+  !blockMenuOpen&&
+  !touchOptionsOpen;
  document.body.classList.toggle("touchGameControls",showHudTouch);
- for(const id of ["touchActions","touchMenus","touchMovePad"]){
+ for(const id of ["touchActions","touchMovePad"]){
   const el=$(id);
   if(el)el.setAttribute("aria-hidden",showHudTouch?"false":"true");
  }
- if(!showHudTouch)clearTouchMoveStick();
- updateTouchFlightButton();
+ const optPanel=$("touchOptionsPanel");
+ if(optPanel){
+  optPanel.style.display=touchOptionsOpen?"flex":"none";
+  optPanel.setAttribute("aria-hidden",touchOptionsOpen?"false":"true");
+ }
+ if(!showHudTouch)clearTouchMoveKeys();
+ updateTouchOptionsButtons();
 }
 
-function updateTouchFlightButton(){
- const btn=$("touchFlight");
- if(!btn)return;
- btn.classList.toggle("flightOn",!!flight);
- btn.textContent=flight?"✈ Flying":"✈ Fly";
+function setTouchOptionsOpen(on){
+ touchOptionsOpen=!!on;
+ if(touchOptionsOpen){
+  binocularsHeld=false;
+  clearTouchMoveKeys();
+ }
+ updateTouchGameControlsUi();
+}
+
+function updateTouchOptionsButtons(){
+ const flightBtn=$("touchOptFlight");
+ if(flightBtn){
+  flightBtn.classList.toggle("flightOn",!!flight);
+  flightBtn.textContent=flight?"✈ Flight: ON":"✈ Flight mode";
+ }
+ const steveBtn=$("touchOptSteve");
+ if(steveBtn){
+  steveBtn.classList.toggle("steveOn",!!thirdPerson);
+  steveBtn.textContent=thirdPerson?"🧍 Steve cam: ON":"🧍 Steve cam";
+ }
 }
 
 function toggleFlightMode(){
@@ -6912,44 +6957,20 @@ function toggleFlightMode(){
  flight=!flight;
  velocityY=0;
  toast(flight?"Flight on — Jump up, Down to sink":"Flight off");
- updateTouchFlightButton();
+ updateTouchOptionsButtons();
 }
 
-function clearTouchMoveStick(){
- touchMovePointerId=null;
- const knob=$("touchMoveKnob");
- if(knob)knob.style.transform="translate(0,0)";
+function toggleSteveCamMode(){
+ if(!running||paused||blockMenuOpen)return;
+ setThirdPerson(!thirdPerson);
+ updateTouchOptionsButtons();
+}
+
+function clearTouchMoveKeys(){
  keys.KeyW=false;
  keys.KeyA=false;
  keys.KeyS=false;
  keys.KeyD=false;
-}
-
-function applyTouchMoveStick(dx,dy){
- const dist=Math.hypot(dx,dy);
- let nx=0;
- let ny=0;
-
- if(dist>6){
-  const clamped=Math.min(dist,TOUCH_MOVE_RADIUS);
-  nx=(dx/clamped)*(clamped/TOUCH_MOVE_RADIUS);
-  ny=(dy/clamped)*(clamped/TOUCH_MOVE_RADIUS);
-  nx=Math.max(-1,Math.min(1,nx));
-  ny=Math.max(-1,Math.min(1,ny));
- }
-
- const knob=$("touchMoveKnob");
- if(knob){
-  const kx=nx*TOUCH_MOVE_RADIUS*.72;
-  const ky=ny*TOUCH_MOVE_RADIUS*.72;
-  knob.style.transform=`translate(${kx}px,${ky}px)`;
- }
-
- const t=TOUCH_MOVE_DEADZONE;
- keys.KeyW=ny<-t;
- keys.KeyS=ny>t;
- keys.KeyA=nx<-t;
- keys.KeyD=nx>t;
 }
 
 function touchBuildInteractAllowed(){
@@ -7029,6 +7050,7 @@ function requestGamePointerLock(){
 
 function enterWorld(){
  running=true;
+ touchOptionsOpen=false;
  everHadPointerLock=false;
  paused=true;
 
@@ -7116,9 +7138,10 @@ $("resume").onclick=resumeGame;
  $("menuBtn").onclick=()=>{
  running=false;
  paused=false;
+ touchOptionsOpen=false;
  awaitingPointerLock=false;
  everHadPointerLock=false;
- clearTouchMoveStick();
+ clearTouchMoveKeys();
  updateTouchGameControlsUi();
  hidePointerLockPrompt();
  blockMenuOpen=false;
@@ -7141,9 +7164,10 @@ $("exit").onclick=()=>{
 function pauseGame(){
  if(!running)return;
  paused=true;
+ touchOptionsOpen=false;
  setMinimapFullscreen(false);
  binocularsHeld=false;
- clearTouchMoveStick();
+ clearTouchMoveKeys();
  updateSaveButtons();
  updateTouchGameControlsUi();
  $("pause").style.display="flex";
@@ -7256,32 +7280,6 @@ renderer.domElement.addEventListener(
 renderer.domElement.addEventListener("pointerup",finishTouchPointer);
 renderer.domElement.addEventListener("pointercancel",finishTouchPointer);
 
-const touchMoveRing=$("touchMoveRing");
-if(touchMoveRing){
- touchMoveRing.addEventListener("pointerdown",e=>{
-  if(!touchLookInputAllowed())return;
-  e.preventDefault();
-  touchMovePointerId=e.pointerId;
-  const r=touchMoveRing.getBoundingClientRect();
-  touchMoveOriginX=r.left+r.width*.5;
-  touchMoveOriginY=r.top+r.height*.5;
-  applyTouchMoveStick(e.clientX-touchMoveOriginX,e.clientY-touchMoveOriginY);
-  try{touchMoveRing.setPointerCapture(e.pointerId);}catch(err){}
- });
- touchMoveRing.addEventListener("pointermove",e=>{
-  if(e.pointerId!==touchMovePointerId)return;
-  e.preventDefault();
-  applyTouchMoveStick(e.clientX-touchMoveOriginX,e.clientY-touchMoveOriginY);
- },{passive:false});
- const endTouchMove=e=>{
-  if(e.pointerId!==touchMovePointerId)return;
-  clearTouchMoveStick();
-  try{touchMoveRing.releasePointerCapture(e.pointerId);}catch(err){}
- };
- touchMoveRing.addEventListener("pointerup",endTouchMove);
- touchMoveRing.addEventListener("pointercancel",endTouchMove);
-}
-
 function bindTouchHudButton(btn,onPress,onRelease){
  if(!btn)return;
  btn.addEventListener("pointerdown",e=>{
@@ -7316,25 +7314,62 @@ bindTouchHudButton($("touchDown"),()=>{
 },()=>{
  keys.ShiftLeft=false;
 });
-$("touchFlight").addEventListener("click",e=>{
- e.preventDefault();
- toggleFlightMode();
-});
+bindTouchHudButton($("touchFwd"),()=>{
+ if(!touchBuildInteractAllowed())return;
+ keys.KeyW=true;
+},()=>{keys.KeyW=false;});
+bindTouchHudButton($("touchBack"),()=>{
+ if(!touchBuildInteractAllowed())return;
+ keys.KeyS=true;
+},()=>{keys.KeyS=false;});
+bindTouchHudButton($("touchLeft"),()=>{
+ if(!touchBuildInteractAllowed())return;
+ keys.KeyA=true;
+},()=>{keys.KeyA=false;});
+bindTouchHudButton($("touchRight"),()=>{
+ if(!touchBuildInteractAllowed())return;
+ keys.KeyD=true;
+},()=>{keys.KeyD=false;});
 
 $("touchPause").addEventListener("click",e=>{
  e.preventDefault();
+ setTouchOptionsOpen(false);
  if(running&&!paused&&!blockMenuOpen)pauseGame();
 });
-$("touchBlocks").addEventListener("click",e=>{
+$("touchOptions").addEventListener("click",e=>{
  e.preventDefault();
- if(running&&!paused&&!blockMenuOpen)openBlockPicker();
+ if(running&&!paused&&!blockMenuOpen)setTouchOptionsOpen(true);
 });
-$("touchSpecial").addEventListener("click",e=>{
+$("touchOptClose").addEventListener("click",e=>{
  e.preventDefault();
- if(running&&!paused&&!blockMenuOpen)openSpecialBlockPicker();
+ setTouchOptionsOpen(false);
 });
-$("touchMainMenu").addEventListener("click",e=>{
+$("touchOptFlight").addEventListener("click",e=>{
  e.preventDefault();
+ toggleFlightMode();
+});
+$("touchOptSteve").addEventListener("click",e=>{
+ e.preventDefault();
+ toggleSteveCamMode();
+});
+$("touchOptBlocks").addEventListener("click",e=>{
+ e.preventDefault();
+ setTouchOptionsOpen(false);
+ if(running&&!paused)openBlockPicker();
+});
+$("touchOptSpecial").addEventListener("click",e=>{
+ e.preventDefault();
+ setTouchOptionsOpen(false);
+ if(running&&!paused)openSpecialBlockPicker();
+});
+$("touchOptMap").addEventListener("click",e=>{
+ e.preventDefault();
+ setTouchOptionsOpen(false);
+ if(running&&!paused&&!blockMenuOpen)setMinimapFullscreen(true);
+});
+$("touchOptMainMenu").addEventListener("click",e=>{
+ e.preventDefault();
+ setTouchOptionsOpen(false);
  if(running)$("menuBtn").click();
 });
 
@@ -7453,7 +7488,7 @@ document.addEventListener("keyup",e=>{
 window.addEventListener("blur",()=>{
  for(const k in keys)keys[k]=false;
  binocularsHeld=false;
- clearTouchMoveStick();
+ clearTouchMoveKeys();
 });
 
 document.addEventListener("contextmenu",e=>e.preventDefault());
