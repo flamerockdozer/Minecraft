@@ -164,7 +164,8 @@ h1{font-size:37px;margin:4px 0;color:#9cff8b;text-shadow:3px 4px #285f35}
 .blockOption{min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;background:#1c2a3d;border:2px solid #6d8497;border-radius:7px;color:white;font-size:11px;overflow-wrap:anywhere}
 .blockOption.selected{border:3px solid #9cff8b;background:#35536b}
 .blockSwatchWrap{position:relative;width:30px;height:30px;flex-shrink:0}
-.blockSwatch{display:block;width:30px;height:30px;border:2px solid #ffffff80;box-sizing:border-box}
+.blockSwatch{display:block;width:30px;height:30px;border:2px solid #ffffff80;box-sizing:border-box;background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:pixelated;image-rendering:crisp-edges}
+img.blockSwatch{object-fit:fill;vertical-align:top}
 .blockCountBadge{position:absolute;right:-5px;bottom:-5px;min-width:15px;padding:1px 4px;background:#000;border:1px solid #ffffff66;border-radius:3px;font-size:9px;font-weight:bold;line-height:1.25;color:#fff;text-align:center;pointer-events:none}
 #blockStockHud{display:none;position:absolute;right:12px;bottom:96px;align-items:center;gap:8px;padding:6px 8px;background:#10263dcc;border:1px solid #ffffff44;border-radius:8px;font-size:11px;color:#e8f4ff}
 #blockStockSwatch{width:28px;height:28px;border:2px solid #ffffff80;flex-shrink:0}
@@ -925,6 +926,8 @@ scene.add(playerAvatar);
 
 let avatarLeftLeg=null;
 let avatarRightLeg=null;
+let avatarLeftKnee=null;
+let avatarRightKnee=null;
 let avatarLeftArm=null;
 let avatarRightArm=null;
 let walkPhase=0;
@@ -1010,12 +1013,68 @@ function makeSteveTopTexture(){
  const shoe=new THREE.MeshLambertMaterial({color:0x2a2a2a});
 
  // Classic Steve proportions (1.8 tall): legs 0.75, body 0.75, head 0.5
+ const AVATAR_THIGH_H=.375;
+ const AVATAR_SHIN_H=.375;
+ const AVATAR_SHOE_H=.12;
+ const AVATAR_KNEE_OVERLAP=.08;
+ const shinPantsTopY=AVATAR_KNEE_OVERLAP;
+ const shinPantsBottomY=-AVATAR_SHIN_H+AVATAR_SHOE_H;
+ const shinPantsH=shinPantsTopY-shinPantsBottomY;
+ const shinPantsY=(shinPantsTopY+shinPantsBottomY)/2;
  avatarLeftLeg=addAvatarLimb(-.125,.75,0,playerAvatar);
  avatarRightLeg=addAvatarLimb(.125,.75,0,playerAvatar);
- addAvatarPart(new THREE.BoxGeometry(.25,.75,.25),pants,0,-.375,0,avatarLeftLeg);
- addAvatarPart(new THREE.BoxGeometry(.25,.75,.25),pants,0,-.375,0,avatarRightLeg);
- addAvatarPart(new THREE.BoxGeometry(.25,.12,.28),shoe,0,-.69,0,avatarLeftLeg);
- addAvatarPart(new THREE.BoxGeometry(.25,.12,.28),shoe,0,-.69,0,avatarRightLeg);
+ avatarLeftKnee=addAvatarLimb(0,-AVATAR_THIGH_H,0,avatarLeftLeg);
+ avatarRightKnee=addAvatarLimb(0,-AVATAR_THIGH_H,0,avatarRightLeg);
+ addAvatarPart(
+  new THREE.BoxGeometry(.25,AVATAR_THIGH_H+AVATAR_KNEE_OVERLAP,.25),
+  pants,
+  0,
+  -(AVATAR_THIGH_H+AVATAR_KNEE_OVERLAP)/2,
+  0,
+  avatarLeftLeg
+ );
+ addAvatarPart(
+  new THREE.BoxGeometry(.25,AVATAR_THIGH_H+AVATAR_KNEE_OVERLAP,.25),
+  pants,
+  0,
+  -(AVATAR_THIGH_H+AVATAR_KNEE_OVERLAP)/2,
+  0,
+  avatarRightLeg
+ );
+ addAvatarPart(
+  new THREE.BoxGeometry(.25,shinPantsH,.25),
+  pants,
+  0,
+  shinPantsY,
+  0,
+  avatarLeftKnee
+ );
+ addAvatarPart(
+  new THREE.BoxGeometry(.25,shinPantsH,.25),
+  pants,
+  0,
+  shinPantsY,
+  0,
+  avatarRightKnee
+ );
+ const leftShoe=addAvatarPart(
+  new THREE.BoxGeometry(.25,AVATAR_SHOE_H,.28),
+  shoe,
+  0,
+  -AVATAR_SHIN_H+AVATAR_SHOE_H/2,
+  0,
+  avatarLeftKnee
+ );
+ const rightShoe=addAvatarPart(
+  new THREE.BoxGeometry(.25,AVATAR_SHOE_H,.28),
+  shoe,
+  0,
+  -AVATAR_SHIN_H+AVATAR_SHOE_H/2,
+  0,
+  avatarRightKnee
+ );
+ leftShoe.renderOrder=2;
+ rightShoe.renderOrder=2;
 
  addAvatarPart(new THREE.BoxGeometry(.5,.75,.25),shirt,0,1.125,0,playerAvatar);
 
@@ -1055,10 +1114,13 @@ function lerpAngle(from,to,t){
 }
 
 function playerIsWalking(){
- return !!(
+ if(
   keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||
   keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight
- );
+ ){
+  return true;
+ }
+ return moveDelta.x*moveDelta.x+moveDelta.z*moveDelta.z>1e-10;
 }
 
 function freestyleArmPose(phase,side){
@@ -1099,6 +1161,40 @@ function climbingLegPose(phase,side){
   x:.12+.9*push*.65+.38*tuck*.35,
   z:side*(.04+c*.12+s*.05),
  };
+}
+
+function walkingLegPose(swing){
+ const forward=Math.max(0,swing);
+ const back=Math.max(0,-swing);
+ const legAmp=.8;
+ const backKneeAmp=1.15;
+
+ return{
+  thighX:(forward-back)*legAmp,
+  kneeX:back?-backKneeAmp:0,
+ };
+}
+
+function jumpAirPose(vy){
+ const rising=THREE.MathUtils.clamp(vy/7.5,0,1);
+ const falling=
+  vy<=0.2?THREE.MathUtils.clamp(Math.min(1,-vy/11),0,1):0;
+ const tuck=rising*.88+falling*.32;
+
+ return{
+  bodyPitch:-.1*rising+.14*falling,
+  bob:.045*rising,
+  armX:-.72*rising-.3*falling,
+  armSpread:.2*rising+.1*falling,
+  thighX:.78*tuck,
+  kneeX:-1.08*tuck,
+ };
+}
+
+function easeAvatarKnee(knee,targetX,t){
+ if(!knee)return;
+ knee.rotation.x+=(targetX-knee.rotation.x)*t;
+ knee.rotation.z+=(-knee.rotation.z)*t;
 }
 
 function canSeePlayerAvatar(px,py,pz){
@@ -1238,6 +1334,12 @@ function updatePlayerAvatar(x,y,z,dt,simDy=0){
   avatarRightLeg.rotation.z+=(
    Math.sin(kickP+Math.PI)*.05-avatarRightLeg.rotation.z
   )*poseEase;
+  easeAvatarKnee(avatarLeftKnee,-Math.max(0,Math.sin(kickP))*.35,poseEase);
+  easeAvatarKnee(
+   avatarRightKnee,
+   -Math.max(0,Math.sin(kickP+Math.PI))*.35,
+   poseEase
+  );
  }else if(isClimbing&&!flight){
   swimPhase=0;
   walkPhase=0;
@@ -1274,33 +1376,71 @@ function updatePlayerAvatar(x,y,z,dt,simDy=0){
   avatarRightLeg.rotation.x+=(rightLeg.x-avatarRightLeg.rotation.x)*climbEase;
   avatarLeftLeg.rotation.z+=(leftLeg.z-avatarLeftLeg.rotation.z)*climbEase;
   avatarRightLeg.rotation.z+=(rightLeg.z-avatarRightLeg.rotation.z)*climbEase;
+  easeAvatarKnee(avatarLeftKnee,-Math.max(0,leftLeg.x)*.75,climbEase);
+  easeAvatarKnee(avatarRightKnee,Math.max(0,rightLeg.x)*.75,climbEase);
  }else{
   swimPhase=0;
   climbPhase=0;
-  playerAvatar.rotation.x+=(-playerAvatar.rotation.x)*poseEase;
-  playerAvatar.rotation.z+=(-playerAvatar.rotation.z)*poseEase;
 
-  let swing=0;
+  const airborne=
+   !onGround&&!flight&&!swimming&&
+   (Math.abs(velocityY)>.12||jumpsRemaining<2);
+  const jumpEase=Math.min(1,dt*18);
 
-  if(walking){
-   walkPhase+=dt*9.5;
-   swing=Math.sin(walkPhase)*.7;
-  }else if(walkPhase){
-   walkPhase=0;
-  }
+  if(airborne){
+   const pose=jumpAirPose(velocityY);
 
-  if(avatarLeftLeg){
-   const ease=walking?1:poseEase;
-   avatarLeftLeg.rotation.x+=(swing-avatarLeftLeg.rotation.x)*ease;
-   avatarRightLeg.rotation.x+=(-swing-avatarRightLeg.rotation.x)*ease;
-   avatarLeftArm.rotation.x+=(-swing*.85-avatarLeftArm.rotation.x)*ease;
-   avatarRightArm.rotation.x+=(swing*.85-avatarRightArm.rotation.x)*ease;
-   avatarLeftArm.rotation.y+=(-avatarLeftArm.rotation.y)*poseEase;
-   avatarRightArm.rotation.y+=(-avatarRightArm.rotation.y)*poseEase;
-   avatarLeftArm.rotation.z+=(-avatarLeftArm.rotation.z)*poseEase;
-   avatarRightArm.rotation.z+=(-avatarRightArm.rotation.z)*poseEase;
-   avatarLeftLeg.rotation.z+=(-avatarLeftLeg.rotation.z)*poseEase;
-   avatarRightLeg.rotation.z+=(-avatarRightLeg.rotation.z)*poseEase;
+   playerAvatar.rotation.x+=(pose.bodyPitch-playerAvatar.rotation.x)*jumpEase;
+   playerAvatar.rotation.z+=(-playerAvatar.rotation.z)*jumpEase;
+   playerAvatar.position.y=y+pose.bob;
+
+   avatarLeftLeg.rotation.x+=(pose.thighX-avatarLeftLeg.rotation.x)*jumpEase;
+   avatarRightLeg.rotation.x+=(pose.thighX-avatarRightLeg.rotation.x)*jumpEase;
+   avatarLeftLeg.rotation.z+=(-avatarLeftLeg.rotation.z)*jumpEase;
+   avatarRightLeg.rotation.z+=(-avatarRightLeg.rotation.z)*jumpEase;
+   easeAvatarKnee(avatarLeftKnee,pose.kneeX,jumpEase);
+   easeAvatarKnee(avatarRightKnee,pose.kneeX,jumpEase);
+
+   avatarLeftArm.rotation.x+=(pose.armX-avatarLeftArm.rotation.x)*jumpEase;
+   avatarRightArm.rotation.x+=(pose.armX-avatarRightArm.rotation.x)*jumpEase;
+   avatarLeftArm.rotation.y+=(-avatarLeftArm.rotation.y)*jumpEase;
+   avatarRightArm.rotation.y+=(-avatarRightArm.rotation.y)*jumpEase;
+   avatarLeftArm.rotation.z+=(
+    -pose.armSpread-avatarLeftArm.rotation.z
+   )*jumpEase;
+   avatarRightArm.rotation.z+=(
+    pose.armSpread-avatarRightArm.rotation.z
+   )*jumpEase;
+  }else{
+   playerAvatar.rotation.x+=(-playerAvatar.rotation.x)*poseEase;
+   playerAvatar.rotation.z+=(-playerAvatar.rotation.z)*poseEase;
+
+   let swing=0;
+
+   if(walking){
+    walkPhase+=dt*9.5;
+    swing=Math.sin(walkPhase)*.7;
+   }else if(walkPhase){
+    walkPhase=0;
+   }
+
+   if(avatarLeftLeg){
+    const ease=walking?1:poseEase;
+    const leftLeg=walkingLegPose(swing);
+    const rightLeg=walkingLegPose(-swing);
+    avatarLeftLeg.rotation.x+=(leftLeg.thighX-avatarLeftLeg.rotation.x)*ease;
+    avatarRightLeg.rotation.x+=(rightLeg.thighX-avatarRightLeg.rotation.x)*ease;
+    avatarLeftLeg.rotation.z+=(-avatarLeftLeg.rotation.z)*ease;
+    avatarRightLeg.rotation.z+=(-avatarRightLeg.rotation.z)*ease;
+    easeAvatarKnee(avatarLeftKnee,leftLeg.kneeX,ease);
+    easeAvatarKnee(avatarRightKnee,rightLeg.kneeX,ease);
+    avatarLeftArm.rotation.x+=(-swing*.85-avatarLeftArm.rotation.x)*ease;
+    avatarRightArm.rotation.x+=(swing*.85-avatarRightArm.rotation.x)*ease;
+    avatarLeftArm.rotation.y+=(-avatarLeftArm.rotation.y)*poseEase;
+    avatarRightArm.rotation.y+=(-avatarRightArm.rotation.y)*poseEase;
+    avatarLeftArm.rotation.z+=(-avatarLeftArm.rotation.z)*poseEase;
+    avatarRightArm.rotation.z+=(-avatarRightArm.rotation.z)*poseEase;
+   }
   }
  }
 }
@@ -1327,6 +1467,7 @@ function makeTexture(base,spots,seed){
 
  ctx.globalAlpha=1;
  const t=new THREE.CanvasTexture(c);
+ t.userData.pickerCanvas=c;
  t.magFilter=THREE.NearestFilter;
  t.minFilter=THREE.NearestFilter;
  t.colorSpace=THREE.SRGBColorSpace;
@@ -5385,7 +5526,132 @@ function updateNumberBlockPicker(){
  }
 }
 
-function fillBlockOptionButtons(container,typeList){
+const blockPickerThumbUrlCache=new Map();
+
+function pickerCanvasForMat(mat){
+ if(!mat)return null;
+ const map=mat.map;
+ if(map?.userData?.pickerCanvas instanceof HTMLCanvasElement){
+  return map.userData.pickerCanvas;
+ }
+ if(map?.source?.data instanceof HTMLCanvasElement)return map.source.data;
+ if(map?.image instanceof HTMLCanvasElement)return map.image;
+ return null;
+}
+
+function matPickerFallbackHex(mat,typeFallback){
+ if(mat?.color)return `#${mat.color.getHexString()}`;
+ return typeFallback;
+}
+
+function fillTextureOnPickerFace(ctx,mat,fallbackHex,x,y,w,h){
+ if(w<=0||h<=0)return;
+ const src=pickerCanvasForMat(mat);
+ if(src&&src.width>0&&src.height>0){
+  const sw=src.width;
+  const sh=src.height;
+  const sctx=src.getContext("2d");
+  if(sctx){
+   try{
+    const img=sctx.getImageData(0,0,sw,sh);
+    const out=ctx.createImageData(w,h);
+    for(let py=0;py<h;py++){
+     const sy=Math.min(sh-1,(py*sh/h)|0);
+     for(let px=0;px<w;px++){
+      const sx=Math.min(sw-1,(px*sw/w)|0);
+      const si=(sy*sw+sx)*4;
+      const oi=(py*w+px)*4;
+      out.data[oi]=img.data[si];
+      out.data[oi+1]=img.data[si+1];
+      out.data[oi+2]=img.data[si+2];
+      out.data[oi+3]=255;
+     }
+    }
+    ctx.putImageData(out,x,y);
+    return;
+   }catch(e){}
+  }
+  try{
+   ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(src,0,0,sw,sh,x,y,w,h);
+   return;
+  }catch(e){}
+ }
+ const hex=matPickerFallbackHex(mat,fallbackHex);
+ ctx.fillStyle=hex;
+ ctx.fillRect(x,y,w,h);
+}
+
+function blockPickerThumbDataUrl(type){
+ const m=materials[type];
+ const px=48;
+ const c=document.createElement("canvas");
+ c.width=c.height=px;
+ const ctx=c.getContext("2d");
+ const fallback=colors[type]||"#888";
+
+ if(!m){
+  ctx.fillStyle=fallback;
+  ctx.fillRect(0,0,px,px);
+ }else if(Array.isArray(m)&&m[2]&&m[3]&&m[2]!==m[3]){
+  const topH=Math.round(px*.44);
+  const sideH=Math.round(px*.34);
+  fillTextureOnPickerFace(ctx,m[2],fallback,0,0,px,topH);
+  fillTextureOnPickerFace(ctx,m[0]??m[2],fallback,0,topH-1,px,sideH);
+  fillTextureOnPickerFace(
+   ctx,
+   m[3],
+   fallback,
+   0,
+   topH+sideH-2,
+   px,
+   px-topH-sideH+2
+  );
+ }else if(Array.isArray(m)&&m[2]&&m[0]&&m[2]!==m[0]){
+  const topH=Math.round(px*.5);
+  fillTextureOnPickerFace(ctx,m[2],fallback,0,0,px,topH);
+  fillTextureOnPickerFace(ctx,m[0],fallback,0,topH-1,px,px-topH+1);
+ }else{
+  const face=Array.isArray(m)?m[2]??m[0]:m;
+  fillTextureOnPickerFace(ctx,face,fallback,0,0,px,px);
+ }
+
+ ctx.strokeStyle="#0a152055";
+ ctx.lineWidth=1;
+ ctx.strokeRect(.5,.5,px-1,px-1);
+ return c.toDataURL("image/png");
+}
+
+function blockPickerThumbUrl(type){
+ if(blockPickerThumbUrlCache.has(type)){
+  const cached=blockPickerThumbUrlCache.get(type);
+  return cached||null;
+ }
+ let url="";
+ try{
+  url=blockPickerThumbDataUrl(type);
+ }catch(e){
+  url="";
+ }
+ blockPickerThumbUrlCache.set(type,url);
+ return url||null;
+}
+
+function blockPickerSwatchMarkup(type,texturedSwatches){
+ const color=colors[type]||"#888";
+ if(texturedSwatches){
+  const url=blockPickerThumbUrl(type);
+  if(url){
+   return (
+    `<img class="blockSwatch" src="${url}" width="30" height="30" alt="" `+
+    `decoding="async" style="background:${color}">`
+   );
+  }
+ }
+ return `<span class="blockSwatch" style="background:${color}"></span>`;
+}
+
+function fillBlockOptionButtons(container,typeList,{texturedSwatches=false}={}){
  container.innerHTML="";
  typeList.forEach(type=>{
   const i=types.indexOf(type);
@@ -5393,7 +5659,7 @@ function fillBlockOptionButtons(container,typeList){
   button.className="blockOption"+(selected===i?" selected":"");
   button.innerHTML=
    `<span class="blockSwatchWrap">`+
-   `<span class="blockSwatch" style="background:${colors[type]}"></span>`+
+   blockPickerSwatchMarkup(type,texturedSwatches)+
    inventoryCountBadgeHtml(type)+
    `</span>`+
    `<span>${type.replaceAll("_"," ")}</span>`;
@@ -5411,7 +5677,7 @@ function fillBlockOptionButtons(container,typeList){
 }
 
 function updateBlockPicker(){
- fillBlockOptionButtons($("blockOptions"),BLOCK_PICKER_TYPES);
+ fillBlockOptionButtons($("blockOptions"),BLOCK_PICKER_TYPES,{texturedSwatches:true});
  updateBlockStockHud();
 }
 
@@ -5444,6 +5710,7 @@ function openBlockPicker(){
  binocularsHeld=false;
  $("blockPicker").style.display="flex";
  document.exitPointerLock?.();
+ blockPickerThumbUrlCache.clear();
  updateBlockPicker();
  updateTouchGameControlsUi();
 }
