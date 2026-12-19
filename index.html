@@ -635,7 +635,6 @@ const flashlightDirection=new THREE.Vector3();
 const flashlightTargetPosition=new THREE.Vector3();
 
 const THIRD_PERSON_BACK_DIST=4.65;
-const THIRD_PERSON_BACK_DIST_MIN=1.4;
 const THIRD_PERSON_CAM_BIAS_Y=.42;
 const THIRD_PERSON_LOOK_AHEAD=11;
 const THIRD_PERSON_ORBIT_PITCH_MIN=-1.42;
@@ -684,23 +683,47 @@ function isThirdPersonOverheadMining(){
  return thirdPerson&&thirdPersonCamPitch<-0.78;
 }
 
+const THIRD_PERSON_CAM_SOLID_INSET=.11;
+const THIRD_PERSON_BACK_DIST_TIGHT=.2;
+
 function thirdPersonCameraBackDist(px,py,pz){
  setViewForwardFromThirdPerson(viewForwardVec);
  const pivotY=thirdPersonPivotY(py);
  const dist=THIRD_PERSON_BACK_DIST;
+ const steps=32;
 
- for(let i=1;i<=14;i++){
-  const t=dist*i/14;
+ for(let i=1;i<=steps;i++){
+  const t=dist*i/steps;
   const x=px-viewForwardVec.x*t;
   const y=pivotY-viewForwardVec.y*t+THIRD_PERSON_CAM_BIAS_Y;
   const z=pz-viewForwardVec.z*t;
 
-  if(physicsSolidAt(Math.round(x),Math.round(y),Math.round(z))){
-   return Math.max(THIRD_PERSON_BACK_DIST_MIN,dist*(i-1)/14);
+  if(physicsPointInSolid(x,y,z)){
+   const clearT=Math.max(0,dist*(i-1)/steps-THIRD_PERSON_CAM_SOLID_INSET);
+   if(clearT<.06)return THIRD_PERSON_BACK_DIST_TIGHT;
+   return Math.min(dist,clearT);
   }
  }
 
  return dist;
+}
+
+function clampThirdPersonCamBackFromSolids(px,py,pz,backDist){
+ const pivotY=thirdPersonPivotY(py);
+ setViewForwardFromThirdPerson(viewForwardVec);
+ let d=backDist;
+
+ for(let guard=0;guard<36;guard++){
+  const x=px-viewForwardVec.x*d;
+  const y=pivotY-viewForwardVec.y*d+THIRD_PERSON_CAM_BIAS_Y;
+  const z=pz-viewForwardVec.z*d;
+
+  if(!physicsPointInSolid(x,y,z))return d;
+
+  d=Math.max(THIRD_PERSON_BACK_DIST_TIGHT,d-0.16);
+ }
+
+ return THIRD_PERSON_BACK_DIST_TIGHT;
 }
 
 function blockBelowPlayerCoords(){
@@ -739,7 +762,12 @@ function blockBelowPlayerTarget(){
 
 function placeThirdPersonCamera(px,py,pz,out=thirdPersonCamPos){
  const pivotY=thirdPersonPivotY(py);
- const backDist=thirdPersonCameraBackDist(px,py,pz);
+ const backDist=clampThirdPersonCamBackFromSolids(
+  px,
+  py,
+  pz,
+  thirdPersonCameraBackDist(px,py,pz)
+ );
 
  setViewForwardFromThirdPerson(viewForwardVec);
 
@@ -928,6 +956,8 @@ let avatarLeftLeg=null;
 let avatarRightLeg=null;
 let avatarLeftKnee=null;
 let avatarRightKnee=null;
+let avatarLeftShoe=null;
+let avatarRightShoe=null;
 let avatarLeftArm=null;
 let avatarRightArm=null;
 let walkPhase=0;
@@ -1057,7 +1087,7 @@ function makeSteveTopTexture(){
   0,
   avatarRightKnee
  );
- const leftShoe=addAvatarPart(
+ avatarLeftShoe=addAvatarPart(
   new THREE.BoxGeometry(.25,AVATAR_SHOE_H,.28),
   shoe,
   0,
@@ -1065,7 +1095,7 @@ function makeSteveTopTexture(){
   0,
   avatarLeftKnee
  );
- const rightShoe=addAvatarPart(
+ avatarRightShoe=addAvatarPart(
   new THREE.BoxGeometry(.25,AVATAR_SHOE_H,.28),
   shoe,
   0,
@@ -1073,8 +1103,8 @@ function makeSteveTopTexture(){
   0,
   avatarRightKnee
  );
- leftShoe.renderOrder=2;
- rightShoe.renderOrder=2;
+ avatarLeftShoe.renderOrder=2;
+ avatarRightShoe.renderOrder=2;
 
  addAvatarPart(new THREE.BoxGeometry(.5,.75,.25),shirt,0,1.125,0,playerAvatar);
 
@@ -1213,18 +1243,9 @@ function canSeePlayerAvatar(px,py,pz){
 
  if(dist<.35)return false;
 
- if(physicsSolidAt(Math.round(cx),Math.round(cy),Math.round(cz)))return false;
+ if(physicsPointInSolid(cx,cy,cz))return false;
 
- const steps=16;
-
- for(let i=1;i<steps;i++){
-  const t=i/steps;
-  const x=cx+dx*t;
-  const y=cy+dy*t;
-  const z=cz+dz*t;
-
-  if(physicsSolidAt(Math.round(x),Math.round(y),Math.round(z)))return false;
- }
+ if(physicsSegmentHitsSolid(cx,cy,cz,tx,ty,tz,true))return false;
 
  return true;
 }
@@ -1275,7 +1296,7 @@ function setThirdPerson(on,silent){
 
 function updatePlayerAvatar(x,y,z,dt,simDy=0){
  playerAvatar.visible=thirdPerson&&running&&!paused;
- if(!playerAvatar.visible)return;
+ if(!running)return;
 
  playerAvatar.position.set(x,y,z);
 
@@ -1418,10 +1439,7 @@ function updatePlayerAvatar(x,y,z,dt,simDy=0){
    let swing=0;
 
    if(walking){
-    walkPhase+=dt*9.5;
     swing=Math.sin(walkPhase)*.7;
-   }else if(walkPhase){
-    walkPhase=0;
    }
 
    if(avatarLeftLeg){
@@ -1480,8 +1498,65 @@ function material(base,spots,seed){
  });
 }
 
+const GRASS_SIDE_BAND_FRAC=7/16;
+
+function speckleRect(ctx,base,spots,seed,x,y,w,h){
+ ctx.fillStyle=base;
+ ctx.fillRect(x,y,w,h);
+ let n=seed;
+ function rnd(){
+  n=(Math.imul(n,1664525)+1013904223)>>>0;
+  return n/4294967296;
+ }
+ for(let i=0;i<65;i++){
+  ctx.fillStyle=spots[Math.floor(rnd()*spots.length)];
+  ctx.globalAlpha=.25+rnd()*.45;
+  const s=rnd()>.8?2:1;
+  ctx.fillRect(x+Math.floor(rnd()*w),y+Math.floor(rnd()*h),s,s);
+ }
+ ctx.globalAlpha=1;
+}
+
+function makeGrassSideTexture(){
+ const size=16;
+ const c=document.createElement("canvas");
+ c.width=c.height=size;
+ const ctx=c.getContext("2d");
+ const bandH=Math.max(1,Math.round(size*GRASS_SIDE_BAND_FRAC));
+ const dirtH=size-bandH;
+ // Canvas y=0 is the top of the image; with Three's default flipY that maps to the top of side faces.
+ speckleRect(
+  ctx,
+  "#67bd43",
+  ["#4e9b35","#7bc951","#83d35b","#4e9636"],
+  3,
+  0,
+  0,
+  size,
+  bandH
+ );
+ speckleRect(
+  ctx,
+  "#80512f",
+  ["#684126","#98623c","#75492d"],
+  4,
+  0,
+  bandH,
+  size,
+  dirtH
+ );
+ ctx.fillStyle="#5a381c";
+ ctx.fillRect(0,bandH,size,1);
+ const t=new THREE.CanvasTexture(c);
+ t.userData.pickerCanvas=c;
+ t.magFilter=THREE.NearestFilter;
+ t.minFilter=THREE.NearestFilter;
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
 const grassTop=material("#67bd43",["#4e9b35","#7bc951","#83d35b"],2);
-const grassSide=material("#80512f",["#704528","#96613a","#4e9636"],3);
+const grassSide=new THREE.MeshLambertMaterial({map:makeGrassSideTexture()});
 const dirtMat=material("#80512f",["#684126","#98623c","#75492d"],4);
 const stoneMat=material("#858b91",["#696f76","#9ca2a8","#747a81"],5);
 const sandMat=material("#e3d092",["#d2bb78","#f0dfa4","#c8b36e"],6);
@@ -2409,6 +2484,10 @@ function mineBlockAt(x,y,z,breakTypeHint){
  const removed=removeBlockData(x,y,z);
  if(!removed)return;
 
+ if(removed.type==="grass"&&enforceSingleGrassCap(x,z,true)){
+  rebuildAt(x,z);
+ }
+
  playMinePop(removed.type,x,y,z);
 
  giveMinedBlock(removed.type);
@@ -2811,6 +2890,41 @@ function physicsSolidAt(x,y,z){
  return solid;
 }
 
+function physicsPointInSolid(wx,wy,wz){
+ return physicsSolidAt(
+  Math.round(wx),
+  Math.round(wy),
+  Math.round(wz)
+ );
+}
+
+function physicsSegmentHitsSolid(x0,y0,z0,x1,y1,z1,skipStart=false){
+ const dx=x1-x0;
+ const dy=y1-y0;
+ const dz=z1-z0;
+ const len=Math.hypot(dx,dy,dz);
+
+ if(len<1e-5)return false;
+
+ const steps=Math.max(10,Math.ceil(len*5));
+
+ for(let i=skipStart?1:0;i<=steps;i++){
+  const t=i/steps;
+
+  if(
+   physicsPointInSolid(
+    x0+dx*t,
+    y0+dy*t,
+    z0+dz*t
+   )
+  ){
+   return true;
+  }
+ }
+
+ return false;
+}
+
 function weatherSegmentHitsBlock(x1,y1,z1,x2,y2,z2){
  const bx1=Math.floor(x1);
  const bz1=Math.floor(z1);
@@ -3064,7 +3178,7 @@ function resetUndergroundDarknessState(){
 
 const REGION_SIZE=64;
 const MONO_BLOCK_EXCLUDED=new Set([
- "water","molten_rock","volcanic_rock","clay",
+ "water","molten_rock","volcanic_rock","clay","grass",
  ...SPECIAL_BLOCK_TYPES
 ]);
 const MONO_BLOCK_POOL=types.filter(t=>!MONO_BLOCK_EXCLUDED.has(t));
@@ -3984,6 +4098,46 @@ function columnSurfaceY(x,z){
 
 const SUBSURFACE_DIRT_DEPTH=7;
 
+function fillChunkColumnSubsurface(x,z,topY,subsurf){
+ const dirtTop=topY-SUBSURFACE_DIRT_DEPTH;
+ for(let y=BOTTOM+1;y<dirtTop;y++)setBlockData(x,y,z,"stone");
+ for(let y=Math.max(BOTTOM+1,dirtTop);y<topY;y++)setBlockData(x,y,z,subsurf);
+}
+
+function enforceSingleGrassCap(x,z,trackMods=false){
+ const h=terrainHeight(x,z);
+ const pool=fluidPoolAt(x,z,h);
+ const surfaceY=pool?pool.surfaceY:h;
+ const allowGrassAtSurface=!pool&&surfaceBlockType(x,z,h)==="grass";
+ let changed=false;
+
+ for(let by=BOTTOM+1;by<=MAX_HEIGHT;by++){
+  const block=getBlock(x,by,z);
+  if(!block||block.type!=="grass")continue;
+  if(allowGrassAtSurface&&by===surfaceY)continue;
+
+  setBlockData(x,by,z,"dirt");
+  if(trackMods)recordModification(x,by,z,"dirt");
+  changed=true;
+ }
+
+ return changed;
+}
+
+function enforceSingleGrassCapInChunk(cx,cz,trackMods=false){
+ const minX=cx*CHUNK;
+ const minZ=cz*CHUNK;
+ let changed=false;
+
+ for(let lx=0;lx<CHUNK;lx++){
+  for(let lz=0;lz<CHUNK;lz++){
+   if(enforceSingleGrassCap(minX+lx,minZ+lz,trackMods))changed=true;
+  }
+ }
+
+ return changed;
+}
+
 function fillChunkColumn(x,z){
  if(!inWorld(x,z))return;
 
@@ -3994,22 +4148,22 @@ function fillChunkColumn(x,z){
 
  setBlockData(x,BOTTOM,z,"bedrock");
 
+ const subsurf=pool?.moltenShell?"stone":"dirt";
+
  if(mono){
   for(let y=BOTTOM+1;y<topY;y++)setBlockData(x,y,z,mono);
   setBlockData(x,topY,z,mono);
  }else{
-  const subsurf=pool?.moltenShell?"stone":"dirt";
-
-  const dirtTop=topY-SUBSURFACE_DIRT_DEPTH;
-  for(let y=BOTTOM+1;y<dirtTop;y++)setBlockData(x,y,z,"stone");
-  for(let y=Math.max(BOTTOM+1,dirtTop);y<topY;y++)setBlockData(x,y,z,subsurf);
+  fillChunkColumnSubsurface(x,z,topY,subsurf);
 
   if(pool){
    setBlockData(x,topY,z,pool.topBlock||pool.fluid);
   }else{
-   setBlockData(x,h,z,surfaceBlockType(x,z,h));
+   setBlockData(x,topY,z,surfaceBlockType(x,z,h));
   }
  }
+
+ enforceSingleGrassCap(x,z);
 }
 
 function plantChunkTrees(cx,cz){
@@ -5083,6 +5237,7 @@ function generateChunkSync(cx,cz){
 
   plantChunkTrees(cx,cz);
   plantChunkSideCaves(cx,cz);
+  enforceSingleGrassCapInChunk(cx,cz);
   applyChunkEdits(cx,cz);
  }
  rebuildChunk(cx,cz);
@@ -5228,6 +5383,7 @@ function advanceChunkBuild(budgetMs,meshTypesPerFrame=CHUNK_MESH_TYPES_PER_FRAME
    continue;
   }else if(job.phase==="sideCaves"){
    plantChunkSideCaves(job.cx,job.cz);
+   enforceSingleGrassCapInChunk(job.cx,job.cz);
    job.phase="edits";
    if(!worldBootstrapActive)return;
    continue;
@@ -5593,21 +5749,7 @@ function blockPickerThumbDataUrl(type){
  if(!m){
   ctx.fillStyle=fallback;
   ctx.fillRect(0,0,px,px);
- }else if(Array.isArray(m)&&m[2]&&m[3]&&m[2]!==m[3]){
-  const topH=Math.round(px*.44);
-  const sideH=Math.round(px*.34);
-  fillTextureOnPickerFace(ctx,m[2],fallback,0,0,px,topH);
-  fillTextureOnPickerFace(ctx,m[0]??m[2],fallback,0,topH-1,px,sideH);
-  fillTextureOnPickerFace(
-   ctx,
-   m[3],
-   fallback,
-   0,
-   topH+sideH-2,
-   px,
-   px-topH-sideH+2
-  );
- }else if(Array.isArray(m)&&m[2]&&m[0]&&m[2]!==m[0]){
+ }else if(Array.isArray(m)&&m[2]&&m[0]&&(m[3]&&m[2]!==m[3]||m[2]!==m[0])){
   const topH=Math.round(px*.5);
   fillTextureOnPickerFace(ctx,m[2],fallback,0,0,px,topH);
   fillTextureOnPickerFace(ctx,m[0],fallback,0,topH-1,px,px-topH+1);
@@ -8313,7 +8455,6 @@ function movePlayer(dt){
   }
  }
 
- maybeLeaveFootprint();
 }
 
 const blockEffects=[];
@@ -8897,14 +9038,14 @@ function updateBlockEffects(dt){
 const FOOTPRINT_SURFACES=new Set([
  "grass","dirt","sand","snow","clay"
 ]);
-const FOOTPRINT_SPACING=.4;
 const FOOTPRINT_MAX=72;
+const FOOT_SWING_PLANT=.46;
+const steveFootWorldPos=new THREE.Vector3();
 const FOOTPRINT_DURATION=3.25;
 const footprints=[];
 
-let footprintLastX=Infinity;
-let footprintLastZ=Infinity;
-let footprintNextSide=1;
+let leftFootPlanted=false;
+let rightFootPlanted=false;
 
 const FOOTPRINT_TINT={
  grass:0x141e12,
@@ -8991,9 +9132,9 @@ function clearFootprints(){
   f.material.dispose();
  }
  footprints.length=0;
- footprintLastX=Infinity;
- footprintLastZ=Infinity;
- footprintNextSide=1;
+ leftFootPlanted=false;
+ rightFootPlanted=false;
+ walkPhase=0;
 }
 
 function standingSurfaceBlock(px,py,pz){
@@ -9038,52 +9179,108 @@ function spawnFootprint(fx,fy,fz,fyaw,side,surfaceType){
  }
 }
 
-function maybeLeaveFootprint(){
- if(flight||paused||!running||!playerIsWalking()||!onGround)return;
+function steveFootCanStep(x,y,z){
+ if(flight||paused||!running||!onGround)return false;
+ if(!playerIsWalking())return false;
+ if(isClimbing)return false;
 
- const surface=standingSurfaceBlock(player.x,player.y,player.z);
- if(!surface)return;
+ const {onWater,onMolten}=playerMovementFooting(x,y,z);
+ if(onWater||onMolten)return false;
 
- const {onWater,onMolten}=playerMovementFooting(
-  player.x,
-  player.y,
-  player.z
- );
- if(onWater||onMolten)return;
-
- const dx=player.x-footprintLastX;
- const dz=player.z-footprintLastZ;
- if(
-  footprintLastX!==Infinity&&
-  dx*dx+dz*dz<FOOTPRINT_SPACING*FOOTPRINT_SPACING
- )return;
-
- footprintLastX=player.x;
- footprintLastZ=player.z;
-
- const side=footprintNextSide;
- footprintNextSide=-footprintNextSide;
-
- const dashing=keys.ShiftLeft||keys.ShiftRight;
- playFootstep(surface.type,side,dashing?1.14:1);
-
- if(!FOOTPRINT_SURFACES.has(surface.type))return;
-
- const walkYaw=movementFacingYaw();
- const footYaw=walkYaw+Math.PI;
- const fwdX=-Math.sin(walkYaw);
- const fwdZ=-Math.cos(walkYaw);
- const rightX=Math.cos(walkYaw);
- const rightZ=-Math.sin(walkYaw);
- const lat=.19;
- const stride=.1*side;
- const fx=player.x+rightX*lat*side+fwdX*stride;
- const fz=player.z+rightZ*lat*side+fwdZ*stride;
- const floor=groundBelow(player.x,player.y,player.z);
- const toeOut=side*.14;
-
- spawnFootprint(fx,floor+.03,fz,footYaw+toeOut,side,surface.type);
+ return true;
 }
+
+function advanceWalkPhase(dt,x,y,z){
+ if(!steveFootCanStep(x,y,z)){
+  if(!playerIsWalking())walkPhase=0;
+  return;
+ }
+
+ walkPhase+=dt*9.5;
+}
+
+function steveShoeWorldPosition(shoe,out=steveFootWorldPos){
+ playerAvatar.updateMatrixWorld(true);
+ shoe.updateWorldMatrix(true,false);
+ return shoe.getWorldPosition(out);
+}
+
+function surfaceUnderFoot(wx,wz,py){
+ const floor=groundBelow(wx,py,wz);
+ if(floor===-Infinity)return null;
+
+ const bx=Math.round(wx);
+ const by=Math.floor(floor-.5);
+ const bz=Math.round(wz);
+ const block=getBlock(bx,by,bz);
+
+ if(!block||block.type==="water"||block.type==="molten_rock")return null;
+
+ return{type:block.type,floor};
+}
+
+function steveFootPlants(x,y,z){
+ if(!steveFootCanStep(x,y,z)){
+  leftFootPlanted=false;
+  rightFootPlanted=false;
+  return;
+ }
+
+ const swing=Math.sin(walkPhase)*.7;
+ const leftDown=swing<=-FOOT_SWING_PLANT;
+ const rightDown=swing>=FOOT_SWING_PLANT;
+ const dashing=keys.ShiftLeft||keys.ShiftRight;
+ const dashMul=dashing?1.14:1;
+
+ if(leftDown&&!leftFootPlanted){
+  leftFootPlanted=true;
+  const pos=steveShoeWorldPosition(avatarLeftShoe);
+  const surf=surfaceUnderFoot(pos.x,pos.z,y);
+
+  if(surf){
+   playFootstep(surf.type,-1,dashMul);
+
+   if(thirdPerson&&FOOTPRINT_SURFACES.has(surf.type)){
+    const footYaw=avatarBodyYaw+Math.PI;
+    spawnFootprint(
+     pos.x,
+     surf.floor+.03,
+     pos.z,
+     footYaw+.14,
+     -1,
+     surf.type
+    );
+   }
+  }
+ }else if(!leftDown){
+  leftFootPlanted=false;
+ }
+
+ if(rightDown&&!rightFootPlanted){
+  rightFootPlanted=true;
+  const pos=steveShoeWorldPosition(avatarRightShoe);
+  const surf=surfaceUnderFoot(pos.x,pos.z,y);
+
+  if(surf){
+   playFootstep(surf.type,1,dashMul);
+
+   if(thirdPerson&&FOOTPRINT_SURFACES.has(surf.type)){
+    const footYaw=avatarBodyYaw+Math.PI;
+    spawnFootprint(
+     pos.x,
+     surf.floor+.03,
+     pos.z,
+     footYaw-.14,
+     1,
+     surf.type
+    );
+   }
+  }
+ }else if(!rightDown){
+  rightFootPlanted=false;
+ }
+}
+
 
 function updateFootprints(dt){
  if(!footprints.length)return;
@@ -9654,6 +9851,7 @@ function unpackChunkArchive(cx,cz,bytes){
  }
 
  spatialCacheBatchEnd();
+ enforceSingleGrassCapInChunk(cx,cz);
 
  if(off+2>bytes.length)return;
 
@@ -9738,6 +9936,7 @@ function packEphemeralSeedChunkArchive(cx,cz){
 
  plantChunkTrees(cx,cz);
  plantChunkSideCaves(cx,cz);
+ enforceSingleGrassCapInChunk(cx,cz);
 
  const bytes=packChunkArchive(cx,cz);
  teardownTempChunk(cx,cz);
@@ -12259,7 +12458,9 @@ function smoothDisplayDt(rawDt){
 }
 
 function applyCamera(blendX,blendY,blendZ,dt,simDy=0){
+ advanceWalkPhase(dt,blendX,blendY,blendZ);
  updatePlayerAvatar(blendX,blendY,blendZ,dt,simDy);
+ steveFootPlants(blendX,blendY,blendZ);
  maintainThirdPersonVisibility(blendX,blendY,blendZ);
 
  if(thirdPerson){
